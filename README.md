@@ -49,6 +49,13 @@ It works on phones, tablets and computers. Nobody needs an account or a download
 - **Buy Eduardo a pen:** an optional tip link to [Eduardo's Ko-fi page](https://ko-fi.com/eduardofr)
   on the home screen and the About page. The game stays completely free; tips pay for his pens,
   markers and paper. The link just opens Ko-fi, which handles the payment.
+- **Visit counts:** [GoatCounter](https://www.goatcounter.com) counts visits anonymously (no
+  cookies, nothing personal) at https://statattack.goatcounter.com, plus a few game events:
+  `game-vs-computer`, `room-created`, `room-joined`, `game-online`, `game-finished`,
+  `invite-link` and `buy-pen-click`. The counting code is `js/stats.js`; GoatCounter's small
+  script is kept in `vendor/goatcounter-count.js`. Room codes are never sent, and a copy running
+  on your own computer is not counted. To stop counting your own visits on a device, open the
+  game's address with `#toggle-goatcounter` at the end.
 - **About the game:** the story of the game, a gallery of Eduardo's original hand-drawn cards
   next to the finished cards, and the credits.
 - There's no chat, so only people with the room code can join.

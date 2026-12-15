@@ -1,6 +1,8 @@
 // Checks a deployed copy of the game in a real browser: the page and its files load
 // (English and Portuguese cards), the language switch, card stories and the About page work, a game
-// against the computer plays, and two browsers can meet in an online room.
+// against the computer plays, two browsers can meet in an online room, and the anonymous visit
+// counter counts visits and game events. The counter's pings are caught here and never sent, so
+// checks never show up in the family's visit counts.
 //
 //   node tests/live-check.cjs [url] [screenshot-folder]
 //
@@ -25,8 +27,14 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
   const browser = await chromium.launch(launch);
   const problems = [];
   const failed = [];
+  const counts = []; // the visit counter's pings, caught before they leave
   const open = async (name, viewport) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: 'en-GB' });
+    await ctx.addInitScript(() => { window.goatcounter = { allow_local: true }; }); // count on a local copy too
+    await ctx.route(/goatcounter\.com\/count/, (route) => {
+      counts.push({ who: name, ...Object.fromEntries(new URL(route.request().url()).searchParams) });
+      return route.fulfill({ status: 204 });
+    });
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`${name}: ${m.text()}`); });
     page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
@@ -164,6 +172,16 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
     await host.click('.modal .btn-red');
     await guest.waitForSelector('text=The host closed the room', { timeout: 20000 });
     ok('closing the room tells the guest');
+
+    // 4. the visit counter: a count for every page load and the game events, never the room code
+    await host.waitForTimeout(500);
+    const visits = counts.filter((c) => !c.e);
+    const events = new Set(counts.filter((c) => c.e).map((c) => c.p));
+    const want = ['game-vs-computer', 'room-created', 'room-joined', 'game-online'];
+    const leaks = counts.filter((c) => /room=/.test(c.q || '') || (!c.e && c.p !== new URL(URL_).pathname));
+    if (visits.length >= 3 && want.every((w) => events.has(w)) && !leaks.length) {
+      ok('visit counter', `${visits.length} visits and ${counts.length - visits.length} game events counted (caught by this check, not sent)`);
+    } else bad('visit counter', JSON.stringify({ visits: visits.length, events: [...events], leaks: leaks.slice(0, 2) }));
   } catch (e) {
     bad('unexpected stop', e.message.split('\n')[0]);
   }

@@ -7,6 +7,7 @@ import { sfx, unlock, isMuted, setMuted, playClip, clipLabel, isBrazilian, sound
 import { LANGS, getLang, setLang, t, statName, cardName, seriesName, memeAction, botName, joke } from './i18n.js';
 import { LORE } from './lore.js';
 import { DRAWINGS } from './drawings.js';
+import { track } from './stats.js';
 
 const SERIES = DATA.series;
 const HEROES = DATA.cards.filter((c) => c.kind === 'hero');
@@ -19,7 +20,8 @@ const STAT_COLORS = ['#E53935', '#1E88E5', '#8E24AA'];
 const SPEEDS = ['slow', 'normal', 'fast'];
 // Eduardo's tip page: entirely optional, and the payment happens on Ko-fi, never in the game
 const KOFI = 'https://ko-fi.com/eduardofr';
-const penLink = (cls) => h('a', { class: cls, href: KOFI, target: '_blank', rel: 'noopener noreferrer', onclick: () => sfx.tap() }, t('buyPen'));
+const penLink = (cls) => h('a', { class: cls, href: KOFI, target: '_blank', rel: 'noopener noreferrer',
+  onclick: () => { sfx.tap(); track('buy-pen-click', 'Tapped “Buy Eduardo a pen”'); } }, t('buyPen'));
 const MOOD = { start: 'win', join: 'win', turn: 'win', win: 'win', sextou: 'win', paveLaugh: 'win', gameWin: 'win',
   lose: 'lose', forninho: 'lose', paveFlop: 'lose', gameLose: 'lose' }; // the others are purple
 // where the three stat rows sit on a card, as % of the card (cards are 63 x 88 mm)
@@ -336,7 +338,11 @@ function createRoom(tries = 0) {
   S.game = null;
   S.view = null;
   const host = new Host(code, {
-    onOpen: () => { if (S.net !== host) return; S.lobby.open = true; lobbyScreen(); },
+    onOpen: () => {
+      if (S.net !== host) return;
+      if (!S.lobby.open) track('room-created', 'Online room created');
+      S.lobby.open = true; lobbyScreen();
+    },
     onError: (kind) => {
       if (S.net !== host) return;
       if (kind === 'taken' && tries < 4) { host.close(); S.net = null; createRoom(tries + 1); return; }
@@ -476,10 +482,12 @@ function joinRoom(code) {
   S.mode = 'client';
   S.code = code;
   let reconnecting = null;
+  let counted = false;
   const client = new Client(code, { clientId: profile.id, name: profile.name, avatar: profile.avatar }, {
     onMessage: (msg) => {
       if (S.net !== client) return;
       if (msg.t === 'lobby' && msg.lobby) {
+        if (!counted) { counted = true; track('room-joined', 'Joined a friend’s room'); }
         const people = (l) => (l?.members || []).filter((x) => !x.bot).length;
         if (S.screen === 'lobby' && people(msg.lobby) > people(S.lobby)) sfx.moment('join');
         S.lobby = msg.lobby; S.view = null; closeOverlays(); lobbyScreen();
@@ -600,6 +608,8 @@ function startGame() {
   L.members = L.members.filter((m) => m.bot || m.connected);
   const players = L.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, bot: m.bot }));
   S.game = E.newGame(players, { ...L.settings, online: S.mode === 'host' }, Date.now());
+  if (S.mode === 'host') track('game-online', 'Online game started');
+  else track('game-vs-computer', 'Game vs computer started');
   preload();
   sync();
 }
@@ -979,6 +989,7 @@ function renderOver(v) {
   if (fresh && !quiet) {
     confetti();
     sfx.moment(o.winners.includes(profile.id) ? 'gameWin' : 'gameLose');
+    if (S.mode !== 'client') track('game-finished', 'Game played to the end');
   }
 }
 
@@ -1125,6 +1136,7 @@ function aboutScreen(start = 0) {
     h('h3', { class: 'about-h', text: t('creditsTitle') }),
     h('div', { class: 'panel credits' }, credits),
     h('p', { class: 'small about-foot', text: t('aboutFoot') }),
+    h('p', { class: 'small about-foot', text: t('countNote') }),
   ), 'about', () => aboutScreen(idx));
   track.scrollLeft = idx * track.clientWidth;
   update();
@@ -1139,6 +1151,7 @@ document.addEventListener('pointerdown', unlock, { once: true });
 
 const roomParam = cleanCode(new URLSearchParams(location.search).get('room') || '');
 if (roomParam.length === 4) {
+  track('invite-link', 'Opened an invite link');
   history.replaceState(null, '', location.pathname + location.search.replace(/([?&])room=[^&]*&?/, '$1').replace(/[?&]$/, ''));
   if (profile.name) friendsScreen(roomParam);
   else { homeScreen(); toast(getLang() === 'pt' ? 'Escreva seu nome e toque em “Jogar com amigos”' : 'Type your name, then tap “Play with friends”', 4000); S.pendingRoom = roomParam; }
