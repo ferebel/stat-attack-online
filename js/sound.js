@@ -1,7 +1,8 @@
-// Sound effects made on the fly with Web Audio (no sound files), plus a robot voice
-// (the device's own text-to-speech) for a few shouted lines.
+// Sound effects made on the fly with Web Audio, the family's meme clips (assets/sounds,
+// listed in clips.js) and a robot voice (the device's own text-to-speech) for a few shouted lines.
 
 import { getLang, t } from './i18n.js';
+import { CLIPS } from './clips.js';
 
 let ctx = null;
 let master = null;
@@ -26,7 +27,7 @@ function ac() {
 }
 
 // For tests: play the sounds into an OfflineAudioContext instead of the speakers.
-export function _setContext(c) { ctx = c; master = null; noiseBuf = null; muted = false; }
+export function _setContext(c) { ctx = c; master = null; noiseBuf = null; muted = false; clipBufs.clear(); }
 
 // Everything goes through one gentle limiter so stacked sounds never get too loud.
 function out() {
@@ -46,10 +47,42 @@ function out() {
   return master;
 }
 
-// Unlock the audio on the first tap (browsers need one), and start loading the voices.
+// Unlock the audio on the first tap (browsers need one), and start loading the voices and clips.
 export function unlock() {
   if (!muted) ac();
   loadVoices();
+  loadClips();
+}
+
+// ---------- the meme clips ----------
+
+const clipBufs = new Map(); // key -> AudioBuffer, or a Promise while loading
+export function loadClips() {
+  const a = ac();
+  if (!a) return Promise.resolve();
+  return Promise.all(Object.entries(CLIPS).map(([key, c]) => {
+    if (clipBufs.has(key)) return clipBufs.get(key);
+    const p = fetch(c.file).then((r) => r.arrayBuffer())
+      .then((data) => new Promise((ok, fail) => a.decodeAudioData(data, ok, fail)))
+      .then((buf) => { clipBufs.set(key, buf); return buf; })
+      .catch(() => { clipBufs.delete(key); return null; });
+    clipBufs.set(key, p);
+    return p;
+  }));
+}
+// Play a clip; false if it has not loaded yet (the caller plays something else).
+function playClip(key) {
+  const a = ac();
+  const dest = out();
+  const buf = clipBufs.get(key);
+  if (!a || !dest || muted || !(buf instanceof AudioBuffer)) { loadClips(); return false; }
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const g = a.createGain();
+  g.gain.value = 0.6; // voices sound louder than the made-up sounds at the same level
+  src.connect(g).connect(dest);
+  src.start(a.currentTime + 0.01);
+  return true;
 }
 
 // a value that changes over time: a number, or [[seconds, value], ...]
@@ -271,19 +304,38 @@ const funny = {
   },
 };
 
-export const SILLY = {
+const SYNTH = {
   win: ['airHorn', 'tada', 'cheer', 'kaching', 'levelUp', 'voiceWin'],
   lose: ['sadTrombone', 'slideDown', 'boing', 'buzzer', 'bonk', 'raspberry', 'drama', 'scratch', 'voiceLose'],
 };
-export const playSilly = (key) => funny[key]?.();
+const clipKeys = (kind) => Object.keys(CLIPS).filter((k) => CLIPS[k].kind === kind);
+// every sound for winners and for losers: the family's clips first, then the made-up ones
+export const SILLY = {
+  win: [...clipKeys('win'), ...SYNTH.win],
+  lose: [...clipKeys('lose'), ...SYNTH.lose],
+};
+export const isClip = (key) => key in CLIPS;
+export const clipLabel = (key) => CLIPS[key]?.label || key;
+// play one sound by name (for the sound board): a clip that has not loaded yet plays once it has
+export function playSilly(key) {
+  if (isClip(key)) { if (!playClip(key)) loadClips().then(() => playClip(key)); return; }
+  funny[key]?.();
+}
 
+// The same sound never plays twice in a row, and the family's clips together come up about
+// as often as all the made-up sounds together.
 const last = { win: null, lose: null };
+export const _lastSilly = () => ({ ...last }); // for tests
 function randomSilly(kind) {
-  const pool = SILLY[kind];
-  let k;
-  do k = pool[Math.floor(Math.random() * pool.length)]; while (k === last[kind] && pool.length > 1);
+  const pool = SILLY[kind].filter((k) => k !== last[kind]);
+  const nClip = pool.filter(isClip).length;
+  const weight = (k) => (isClip(k) ? (pool.length - nClip) / nClip : 1);
+  let r = Math.random() * pool.reduce((sum, k) => sum + weight(k), 0);
+  let k = pool[pool.length - 1];
+  for (const key of pool) { r -= weight(key); if (r <= 0) { k = key; break; } }
   last[kind] = k;
-  funny[k]();
+  if (!isClip(k)) funny[k]();
+  else if (!playClip(k)) funny[SYNTH[kind][Math.floor(Math.random() * SYNTH[kind].length)]]();
 }
 
 export const sfx = {

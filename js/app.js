@@ -3,7 +3,7 @@
 import { DATA } from './cards.js';
 import * as E from './engine.js';
 import { Host, Client, makeCode, cleanCode, available } from './net.js';
-import { sfx, unlock, isMuted, setMuted, SILLY, playSilly } from './sound.js';
+import { sfx, unlock, isMuted, setMuted, SILLY, playSilly, isClip, clipLabel } from './sound.js';
 import { LANGS, getLang, setLang, t, statName, cardName, seriesName, memeAction, botName, joke } from './i18n.js';
 import { LORE } from './lore.js';
 import { DRAWINGS } from './drawings.js';
@@ -1050,8 +1050,9 @@ function rulesScreen() {
       h('p', { class: 'small', text: t('sillyHint') }),
       [['win', 'forWinners'], ['lose', 'forLosers']].map(([kind, label]) => [
         h('div', { class: 'silly-label', text: t(label) }),
-        h('div', { class: 'silly-grid' }, SILLY[kind].map((key) => h('button', { class: 'btn btn-small silly-btn ' + kind,
-          onclick: () => { unlock(); if (isMuted()) { toast(t('soundIsOff')); return; } playSilly(key); } }, t('sillyNames')[key]))),
+        h('div', { class: 'silly-grid' }, SILLY[kind].map((key) => h('button', { class: 'btn btn-small silly-btn ' + kind + (isClip(key) ? ' clip' : ''),
+          onclick: () => { unlock(); if (isMuted()) { toast(t('soundIsOff')); return; } playSilly(key); } },
+          isClip(key) ? ['⭐ ', clipLabel(key)] : t('sillyNames')[key]))),
       ]))
   ), 'rules', rulesScreen);
 }

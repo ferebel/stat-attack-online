@@ -72,11 +72,12 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
       const { DATA } = await import('./js/cards.js');
       const codes = DATA.cards.map((c) => c.code).concat(['back', 'rules', 'rules2']);
       const urls = codes.flatMap((c) => ['', 'pt/'].flatMap((l) => [`assets/cards/${l}lg/${c}.webp`, `assets/cards/${l}sm/${c}.webp`]))
-        .concat(['assets/flags/gb.svg', 'assets/flags/br.svg']);
+        .concat(['assets/flags/gb.svg', 'assets/flags/br.svg'])
+        .concat(Object.values((await import('./js/clips.js')).CLIPS).map((c) => c.file));
       const res = await Promise.all(urls.map((u) => fetch(u, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)));
       return { total: urls.length, missing: urls.filter((u, i) => !res[i]) };
     });
-    if (!imgs.missing.length) ok('all card images', `${imgs.total} files, English and Portuguese`); else bad('all card images', imgs.missing.slice(0, 5).join(', '));
+    if (!imgs.missing.length) ok('all card images and sounds', `${imgs.total} files, English and Portuguese`); else bad('all card images and sounds', imgs.missing.slice(0, 5).join(', '));
 
     // the flag button switches to Portuguese and back; a card shows its story
     await home.click('.flag-btn');

@@ -36,8 +36,13 @@ It works on phones, tablets and computers. Nobody needs an account or a download
 - **Silly sounds:** after each round the winner hears a random happy sound (air horn, ta-da,
   crowd cheer…) and everyone who lost gets a random crazy one (sad trombone, boing, bonk…).
   On devices with a voice, a robot sometimes shouts a line instead ("Wooow!", "Você perdeu!").
-  All sounds are made in code in `js/sound.js` (no sound files). Try them all on the How to
-  play page.
+  The family's own meme sounds (⭐) are mixed in and come up about half the time. Try them all
+  on the How to play page.
+  - Made-up sounds are in `js/sound.js`.
+  - Meme clips are in `assets/sounds/`, listed in `js/clips.js`. They are made from the
+    original audio files by `python3 tools/build_sounds.py /folder/with/the/originals` (needs
+    ffmpeg). It trims and levels each clip; the table at the top of that file says which clip
+    is for winners or losers, its name, and where to cut a long one.
 - **About the game:** the story of the game, a gallery of Eduardo's original hand-drawn cards
   next to the finished cards, and the credits.
 - There's no chat, so only people with the room code can join.

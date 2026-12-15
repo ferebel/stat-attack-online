@@ -418,4 +418,5 @@ p { margin: 0; line-height: 1.35; }
 .silly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .silly-btn { font-family: 'Lilita', sans-serif; font-size: 16px; letter-spacing: 0; padding: 10px 8px; }
 .silly-btn.win { background: linear-gradient(#8FF5AE, var(--green)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 4px 0 #0A4D26; }
+.silly-btn.clip { grid-column: span 2; }
 .silly-btn.lose { background: linear-gradient(#FF9EC2, var(--pink)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 4px 0 #6B0F35; }
