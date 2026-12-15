@@ -30,8 +30,8 @@ function setPiles(st, piles) {
   st.deadline = null;
 }
 
-test('card data: 56 heroes, Joker, 6 memes, and stats parse', () => {
-  assert.equal(DATA.cards.filter((c) => c.kind === 'hero').length, 56);
+test('card data: 58 heroes, Joker, 6 memes, and stats parse', () => {
+  assert.equal(DATA.cards.filter((c) => c.kind === 'hero').length, 58);
   assert.equal(DATA.cards.filter((c) => c.kind === 'meme').length, 6);
   assert.equal(numericStat('H2', 2), 0); // The Hand's smart is written "-00"
   assert.equal(Object.is(numericStat('H2', 2), -0), false);
@@ -39,16 +39,16 @@ test('card data: 56 heroes, Joker, 6 memes, and stats parse', () => {
   assert.equal(numericStat('D5', 2), -50);
   assert.equal(totalStat('E1'), 183);
   assert.equal(numericStat('J', 0), null);
-  assert.equal(buildDeck({ brasil: false }).length, 57);
-  assert.equal(buildDeck({ brasil: true }).length, 63);
+  assert.equal(buildDeck({ brasil: false }).length, 59);
+  assert.equal(buildDeck({ brasil: true }).length, 65);
 });
 
 test('dealing gives every card out once and no one starts on a meme', () => {
   for (let seed = 1; seed < 30; seed++) {
     const st = newGame(people(4), { brasil: true }, 0, seeded(seed));
     const all = st.players.flatMap((p) => p.pile);
-    assert.equal(all.length, 63);
-    assert.equal(new Set(all).size, 63);
+    assert.equal(all.length, 65);
+    assert.equal(new Set(all).size, 65);
     for (const p of st.players) assert.ok(!isMeme(p.pile[0]) || p.pile.every(isMeme));
   }
 });

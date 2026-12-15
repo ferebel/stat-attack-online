@@ -802,6 +802,32 @@ export const DATA = {
    "num": 56
   },
   {
+   "code": "C8",
+   "name": "The Sink",
+   "series": "C",
+   "kind": "hero",
+   "legendary": false,
+   "stats": [
+    "60",
+    "998",
+    "65"
+   ],
+   "num": 57
+  },
+  {
+   "code": "C9",
+   "name": "The Shower",
+   "series": "C",
+   "kind": "hero",
+   "legendary": true,
+   "stats": [
+    "25",
+    "1001",
+    "68"
+   ],
+   "num": 58
+  },
+  {
    "code": "J",
    "name": "Joker",
    "series": "J",
@@ -862,5 +888,5 @@ export const DATA = {
    "action": "Confusion! In the next round, add up all three stats. The highest total wins."
   }
  ],
- "heroCount": 56
+ "heroCount": 58
 };

@@ -11,7 +11,7 @@ It works on phones, tablets and computers. Nobody needs an account or a download
   code (or open the shared link) to join. Up to 6 players.
 - **Play vs computer:** computer players are characters from the cards (Daddy Bot,
   Capybara King, Astro-Nan…).
-- All 56 character cards, the Joker (a coin flip: heads it wins, tails it loses) and the
+- All 58 character cards, the Joker (a coin flip: heads it wins, tails it loses) and the
   gold legendary cards.
 - **Modo Brasil** (on or off): the 6 green meme cards become on-screen mini-games for everyone:
   - Caneta Azul: tap to sing; the slowest singer gives a card.
