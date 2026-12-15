@@ -31,7 +31,6 @@ CLIPS = [
     ("vou-nada", "br", "02", None, "Vou nada!", None, "lose:3 forninho:1"),
     ("ze-da-manga", "br", "03", None, "Zé da Manga", None, "win:2"),
     ("vozes", "br", "05", (0.0, 3.6), "Vozes da minha cabeça", None, "lose:2 memeIntro:1"),
-    ("nao-consegue", "br", "06", None, "Não consegue, né?", None, "lose:3 gameLose:2"),
     ("olha-o-macaco", "br", "07", (0.0, 4.8), "Olha o macaco!", None, "joker:3 memeIntro:2"),
     ("ele-nao-vai", "br", "08", None, "Ele não vai não!", None, "draw:3 lose:1"),
     ("maldito-homem", "br", "09", (0.3, 5.5), "Maldito homem que acredita no homem", None, "lose:3"),

@@ -25,12 +25,6 @@ export const CLIPS = {
     "br": true,
     "dur": 3.6
   },
-  "nao-consegue": {
-    "file": "assets/sounds/nao-consegue.mp3",
-    "label": "Não consegue, né?",
-    "br": true,
-    "dur": 1.3
-  },
   "olha-o-macaco": {
     "file": "assets/sounds/olha-o-macaco.mp3",
     "label": "Olha o macaco!",
@@ -472,7 +466,6 @@ export const MOMENTS = {
   "lose": {
     "vou-nada": 3,
     "vozes": 2,
-    "nao-consegue": 3,
     "ele-nao-vai": 1,
     "maldito-homem": 3,
     "dilera-macaco": 1,
@@ -582,7 +575,6 @@ export const MOMENTS = {
     "fatality": 2
   },
   "gameLose": {
-    "nao-consegue": 2,
     "acabou": 1,
     "oh-no": 1,
     "no-god": 3,
