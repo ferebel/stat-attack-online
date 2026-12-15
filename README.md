@@ -46,6 +46,9 @@ It works on phones, tablets and computers. Nobody needs an account or a download
     `python3 tools/build_sounds.py /folder/with/memes /folder/with/meme-sound-effects` (needs
     ffmpeg). It cuts and levels each clip; the table at the top of that file gives each clip's
     name, where to cut it and which moments it fits. `js/sound.js` plays them.
+- **Buy Eduardo a pen:** an optional tip link to [Eduardo's Ko-fi page](https://ko-fi.com/eduardofr)
+  on the home screen and the About page. The game stays completely free; tips pay for his pens,
+  markers and paper. The link just opens Ko-fi, which handles the payment.
 - **About the game:** the story of the game, a gallery of Eduardo's original hand-drawn cards
   next to the finished cards, and the credits.
 - There's no chat, so only people with the room code can join.

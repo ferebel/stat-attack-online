@@ -17,6 +17,9 @@ const avatarSrc = (code) => `assets/avatars/${AVATARS.includes(code) ? code : 'A
 const flagSrc = (lang) => `assets/flags/${lang === 'pt' ? 'br' : 'gb'}.svg`;
 const STAT_COLORS = ['#E53935', '#1E88E5', '#8E24AA'];
 const SPEEDS = ['slow', 'normal', 'fast'];
+// Eduardo's tip page: entirely optional, and the payment happens on Ko-fi, never in the game
+const KOFI = 'https://ko-fi.com/eduardofr';
+const penLink = (cls) => h('a', { class: cls, href: KOFI, target: '_blank', rel: 'noopener noreferrer', onclick: () => sfx.tap() }, t('buyPen'));
 const MOOD = { start: 'win', join: 'win', turn: 'win', win: 'win', sextou: 'win', paveLaugh: 'win', gameWin: 'win',
   lose: 'lose', forninho: 'lose', paveFlop: 'lose', gameLose: 'lose' }; // the others are purple
 // where the three stat rows sit on a card, as % of the card (cards are 63 x 88 mm)
@@ -258,6 +261,7 @@ function homeScreen() {
       btn(t('about'), () => aboutScreen(), 'btn-purple')),
     h('button', { class: 'credit', onclick: () => { unlock(); sfx.tap(); aboutScreen(); } },
       t('createdBy') + ' ', h('b', { text: CREATOR })),
+    penLink('pen-link'),
   ), 'home', homeScreen);
 }
 
@@ -1109,6 +1113,11 @@ function aboutScreen(start = 0) {
     h('h2', { class: 'title', text: t('about') }),
     h('div', { class: 'maker' }, h('div', { class: 'maker-by', text: t('createdBy') }), h('div', { class: 'maker-name', text: CREATOR })),
     h('div', { class: 'panel about-intro' }, t('aboutIntro').map((para) => h('p', { text: para }))),
+    h('div', { class: 'panel support' },
+      h('h3', { text: t('supportTitle') }),
+      h('p', { text: t('supportText') }),
+      penLink('btn btn-gold kofi'),
+      h('p', { class: 'small', text: t('kofiNote') })),
     h('h3', { class: 'about-h', text: t('drawingsTitle') }),
     h('p', { class: 'hint', text: t('drawingsHint') }),
     h('div', { class: 'gallery' }, track),

@@ -107,10 +107,11 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
     const gal = await home.evaluate(async () => {
       const { DRAWINGS } = await import('./js/drawings.js');
       const res = await Promise.all(DRAWINGS.map(([c]) => fetch(`assets/drawings/${c}.webp`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)));
-      return { n: DRAWINGS.length, missing: DRAWINGS.filter((d, i) => !res[i]).map((d) => d[0]), count: document.querySelector('.gal-count').textContent, credits: document.querySelectorAll('.credit-row').length };
+      return { n: DRAWINGS.length, missing: DRAWINGS.filter((d, i) => !res[i]).map((d) => d[0]), count: document.querySelector('.gal-count').textContent, credits: document.querySelectorAll('.credit-row').length,
+        kofi: [...document.querySelectorAll('a.kofi')].map((a) => a.href.startsWith('https://ko-fi.com/') && a.target === '_blank' && a.rel.includes('noopener')).join() };
     });
     await home.screenshot({ path: path.join(OUT, '1c-about.png') });
-    if (gal.n > 0 && !gal.missing.length && gal.count.startsWith('2 /') && gal.credits > 0) ok('about page', `${gal.n} drawings, gallery at ${gal.count}, ${gal.credits} credits`);
+    if (gal.n > 0 && !gal.missing.length && gal.count.startsWith('2 /') && gal.credits > 0 && gal.kofi === 'true') ok('about page', `${gal.n} drawings, gallery at ${gal.count}, ${gal.credits} credits, tip link`);
     else bad('about page', JSON.stringify(gal));
     await home.goto(URL_, { waitUntil: 'networkidle', timeout: 60000 });
     const enAgain = await home.locator('text=Play vs computer').count();

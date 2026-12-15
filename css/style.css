@@ -135,6 +135,14 @@ p { margin: 0; line-height: 1.35; }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .credit { color: var(--muted); font-size: 16px; margin-top: 6px; background: none; border: 0; padding: 6px 10px; }
 .credit b { color: var(--gold); font-weight: normal; }
+.pen-link { display: inline-block; margin-top: 2px; padding: 7px 16px; border-radius: 999px; font-size: 15px; color: #fff;
+  text-decoration: none; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); }
+.pen-link:hover, .pen-link:focus-visible { background: rgba(255, 255, 255, 0.18); }
+.support { text-align: center; }
+.support h3 { margin: 0 0 6px; }
+.support p { margin: 0 0 12px; line-height: 1.4; }
+.support .kofi { display: inline-block; text-decoration: none; }
+.support .small { margin: 10px 0 0; color: var(--muted); }
 .rejoin { width: min(420px, 100%); text-align: center; }
 
 .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.6); background: var(--ink); flex: none; }
