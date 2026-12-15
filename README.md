@@ -33,6 +33,11 @@ It works on phones, tablets and computers. Nobody needs an account or a download
   has every card).
 - If someone drops out, the computer plays their cards until they rejoin.
 - Card collection and how-to-play pages, plus sound effects with a mute button.
+- **Silly sounds:** after each round the winner hears a random happy sound (air horn, ta-da,
+  crowd cheer…) and everyone who lost gets a random crazy one (sad trombone, boing, bonk…).
+  On devices with a voice, a robot sometimes shouts a line instead ("Wooow!", "Você perdeu!").
+  All sounds are made in code in `js/sound.js` (no sound files). Try them all on the How to
+  play page.
 - **About the game:** the story of the game, a gallery of Eduardo's original hand-drawn cards
   next to the finished cards, and the credits.
 - There's no chat, so only people with the room code can join.

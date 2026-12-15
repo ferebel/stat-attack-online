@@ -3,7 +3,7 @@
 import { DATA } from './cards.js';
 import * as E from './engine.js';
 import { Host, Client, makeCode, cleanCode, available } from './net.js';
-import { sfx, unlock, isMuted, setMuted } from './sound.js';
+import { sfx, unlock, isMuted, setMuted, SILLY, playSilly } from './sound.js';
 import { LANGS, getLang, setLang, t, statName, cardName, seriesName, memeAction, botName, joke } from './i18n.js';
 import { LORE } from './lore.js';
 import { DRAWINGS } from './drawings.js';
@@ -798,8 +798,8 @@ function renderReveal(v) {
     setTimeout(() => {
       if (r.entries.some((e) => e.joker)) sfx.coin();
       if (r.draw) sfx.draw();
-      else if (r.winners[0] === profile.id) sfx.win();
-      else if (r.entries.some((e) => e.id === profile.id)) sfx.lose();
+      else if (r.winners[0] === profile.id) sfx.roundWin();
+      else if (r.entries.some((e) => e.id === profile.id)) sfx.roundLose();
     }, 500 + r.entries.length * 180);
   }
   const btnNext = G.overlay.querySelector('.btn-next');
@@ -893,7 +893,7 @@ function renderMeme(v) {
       const got = (m.result?.gives || []).filter((g) => g.to === profile.id).length;
       const lost = (m.result?.gives || []).filter((g) => g.from === profile.id).length;
       if (m.kind === 'pave' && m.result?.laughed) sfx.badumtss();
-      else if (got > lost) sfx.win(); else if (lost > got) sfx.lose(); else sfx.draw();
+      else if (got > lost) sfx.roundWin(); else if (lost > got) sfx.roundLose(); else sfx.draw();
     }
   } else if (!fresh) {
     // only the "who has answered" chips change
@@ -963,6 +963,8 @@ function renderOver(v) {
   if (fresh && !quiet) {
     sfx.fanfare();
     confetti();
+    const iWon = o.winners.includes(profile.id);
+    setTimeout(() => (iWon ? sfx.roundWin() : sfx.roundLose()), 1000);
   }
 }
 
@@ -1042,7 +1044,15 @@ function rulesScreen() {
       h('button', { class: 'grid-card', onclick: zoom('rules2') }, cardEl('rules2', { size: 'lg' }))),
     h('div', { class: 'panel rules-text' },
       h('h3', { text: t('playingOnline') }),
-      h('ul', {}, t('rules').map((line) => h('li', { text: line }))))
+      h('ul', {}, t('rules').map((line) => h('li', { text: line })))),
+    h('div', { class: 'panel silly' },
+      h('h3', { text: '🔊 ' + t('sillySounds') }),
+      h('p', { class: 'small', text: t('sillyHint') }),
+      [['win', 'forWinners'], ['lose', 'forLosers']].map(([kind, label]) => [
+        h('div', { class: 'silly-label', text: t(label) }),
+        h('div', { class: 'silly-grid' }, SILLY[kind].map((key) => h('button', { class: 'btn btn-small silly-btn ' + kind,
+          onclick: () => { unlock(); if (isMuted()) { toast(t('soundIsOff')); return; } playSilly(key); } }, t('sillyNames')[key]))),
+      ]))
   ), 'rules', rulesScreen);
 }
 
