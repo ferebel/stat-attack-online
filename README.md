@@ -33,6 +33,8 @@ It works on phones, tablets and computers. Nobody needs an account or a download
   has every card).
 - If someone drops out, the computer plays their cards until they rejoin.
 - Card collection and how-to-play pages, plus sound effects with a mute button.
+- **About the game:** the story of the game, a gallery of Eduardo's original hand-drawn cards
+  next to the finished cards, and the credits.
 - There's no chat, so only people with the room code can join.
 
 ## GitHub Pages
@@ -67,6 +69,10 @@ server is only used to find each other. That means:
   python3 /path/to/stat-attack-online/tools/build_assets.py /path/to/stat-attack-cards
   ```
   (needs Pillow). Card names in Portuguese are in the `PT` table at the end of `cards_data.py`.
+- The About page's gallery (`assets/drawings/`, `js/drawings.js`) is made from the photos in
+  the print project by `python3 tools/build_drawings.py /path/to/stat-attack-cards`. It crops
+  each photo to the paper and removes photo metadata. Which photo is which card is listed at the
+  top of that file. The credits and the About text are in `js/i18n.js`.
 - `npm run check:live` checks the published game in a real browser (needs Playwright).
 - To test online play on one computer:
   - Run a local PeerJS server on port 9000.
@@ -75,10 +81,12 @@ server is only used to find each other. That means:
 
 ## Credits
 
-- Cards, characters, names and stats: invented by an 8-year-old card designer.
-- Art made with AI from his drawings.
+- Created by **Eduardo FR**: cards, characters, names, stats and the original drawings.
+- Coding: Felipe R (with Claude support). Engine: Claude.
+- Support: Estela FR and Alice FR.
+- Card art made with AI (Google Gemini) from Eduardo's drawings.
 - Fonts:
-  - Luckiest Guy (Apache License 2.0)
-  - Lilita One (SIL Open Font License)
+  - Luckiest Guy by Astigmatic (Apache License 2.0)
+  - Lilita One by Juan Montoreano (SIL Open Font License)
   - Licences are in `fonts/`.
 - PeerJS: MIT licence, in `vendor/`.

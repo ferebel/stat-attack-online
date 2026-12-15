@@ -6,6 +6,7 @@ import { Host, Client, makeCode, cleanCode, available } from './net.js';
 import { sfx, unlock, isMuted, setMuted } from './sound.js';
 import { LANGS, getLang, setLang, t, statName, cardName, seriesName, memeAction, botName, joke } from './i18n.js';
 import { LORE } from './lore.js';
+import { DRAWINGS } from './drawings.js';
 
 const SERIES = DATA.series;
 const HEROES = DATA.cards.filter((c) => c.kind === 'hero');
@@ -251,8 +252,10 @@ function homeScreen() {
       btn(t('playComputer'), needName(soloLobby), 'btn-big btn-blue'),
       h('div', { class: 'row' },
         btn(t('cards'), () => collectionScreen(), 'btn-pink'),
-        btn(t('howToPlay'), rulesScreen, 'btn-green'))),
-    h('div', { class: 'credit', text: t('credit') }),
+        btn(t('howToPlay'), rulesScreen, 'btn-green')),
+      btn(t('about'), () => aboutScreen(), 'btn-purple')),
+    h('button', { class: 'credit', onclick: () => { unlock(); sfx.tap(); aboutScreen(); } },
+      t('createdBy') + ' ', h('b', { text: CREATOR })),
   ), 'home', homeScreen);
 }
 
@@ -1041,6 +1044,61 @@ function rulesScreen() {
       h('h3', { text: t('playingOnline') }),
       h('ul', {}, t('rules').map((line) => h('li', { text: line }))))
   ), 'rules', rulesScreen);
+}
+
+// ---------- about ----------
+
+const CREATOR = 'Eduardo FR';
+
+// The story of the game, his original drawings (swipe through them) and the credits.
+function aboutScreen(start = 0) {
+  const n = DRAWINGS.length;
+  let idx = Math.min(Math.max(start, 0), n - 1);
+  const track = h('div', { class: 'gallery-track', tabindex: 0, 'aria-label': t('drawingsTitle') });
+  const imgs = [];
+  for (const [i, [code, w, ht]] of DRAWINGS.entries()) {
+    const c = E.card(code);
+    const img = h('img', { class: 'drawing', alt: t('drawingAlt', cardName(c)), width: w, height: ht, draggable: 'false', decoding: 'async' });
+    img.dataset.src = `assets/drawings/${code}.webp`;
+    imgs.push(img);
+    track.append(h('figure', { class: 'slide' },
+      h('div', { class: 'slide-pic' }, img,
+        h('button', { class: 'became', 'aria-label': cardName(c), onclick: () => showCardStory(code) },
+          h('span', { class: 'became-tag', text: t('became') + '…' }), cardEl(code, { size: 'sm' }))),
+      h('figcaption', {}, h('b', { text: cardName(c) }), h('span', { text: t('drawingOf', i + 1, n) }))));
+  }
+  const counter = h('div', { class: 'gal-count' });
+  const go = (d) => () => { sfx.tap(); track.scrollTo({ left: (idx + d) * track.clientWidth, behavior: 'smooth' }); };
+  const prev = h('button', { class: 'gal-btn prev', 'aria-label': t('prevDrawing'), onclick: go(-1) }, '◀');
+  const next = h('button', { class: 'gal-btn next', 'aria-label': t('nextDrawing'), onclick: go(1) }, '▶');
+  const update = () => {
+    idx = Math.min(Math.max(Math.round(track.scrollLeft / (track.clientWidth || 1)), 0), n - 1);
+    for (let i = idx - 1; i <= idx + 2; i++) { const im = imgs[i]; if (im && !im.src) im.src = im.dataset.src; }
+    counter.textContent = `${idx + 1} / ${n}`;
+    prev.disabled = idx === 0;
+    next.disabled = idx === n - 1;
+  };
+  let pending = false;
+  track.addEventListener('scroll', () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; update(); }); } }, { passive: true });
+
+  const credits = t('credits').map(([role, who, note]) => h('div', { class: 'credit-row' },
+    h('div', { class: 'role', text: role }), h('div', { class: 'who', text: who }), note ? h('div', { class: 'note', text: note }) : null));
+
+  show(h('div', { class: 'screen about' },
+    h('div', { class: 'top-bar' }, btn(t('back'), homeScreen, 'btn-small btn-ghost'), topIcons()),
+    h('h2', { class: 'title', text: t('about') }),
+    h('div', { class: 'maker' }, h('div', { class: 'maker-by', text: t('createdBy') }), h('div', { class: 'maker-name', text: CREATOR })),
+    h('div', { class: 'panel about-intro' }, t('aboutIntro').map((para) => h('p', { text: para }))),
+    h('h3', { class: 'about-h', text: t('drawingsTitle') }),
+    h('p', { class: 'hint', text: t('drawingsHint') }),
+    h('div', { class: 'gallery' }, track),
+    h('div', { class: 'gal-nav' }, prev, counter, next),
+    h('h3', { class: 'about-h', text: t('creditsTitle') }),
+    h('div', { class: 'panel credits' }, credits),
+    h('p', { class: 'small about-foot', text: t('aboutFoot') }),
+  ), 'about', () => aboutScreen(idx));
+  track.scrollLeft = idx * track.clientWidth;
+  update();
 }
 
 // ---------- start ----------

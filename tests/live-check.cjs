@@ -1,5 +1,5 @@
 // Checks a deployed copy of the game in a real browser: the page and its files load
-// (English and Portuguese cards), the language switch and card stories work, a game
+// (English and Portuguese cards), the language switch, card stories and the About page work, a game
 // against the computer plays, and two browsers can meet in an online room.
 //
 //   node tests/live-check.cjs [url] [screenshot-folder]
@@ -97,6 +97,20 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
     await home.waitForSelector('.story-text', { timeout: 5000 });
     const enStory = (await home.textContent('.story-text')).trim();
     await home.click('.zoom');
+    // the About page: the original drawings gallery and the credits
+    await home.click('text=Back');
+    await home.click('text=About the game');
+    await home.waitForFunction(() => { const i = document.querySelector('.drawing'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 });
+    await home.click('.gal-btn.next');
+    await home.waitForTimeout(800);
+    const gal = await home.evaluate(async () => {
+      const { DRAWINGS } = await import('./js/drawings.js');
+      const res = await Promise.all(DRAWINGS.map(([c]) => fetch(`assets/drawings/${c}.webp`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)));
+      return { n: DRAWINGS.length, missing: DRAWINGS.filter((d, i) => !res[i]).map((d) => d[0]), count: document.querySelector('.gal-count').textContent, credits: document.querySelectorAll('.credit-row').length };
+    });
+    await home.screenshot({ path: path.join(OUT, '1c-about.png') });
+    if (gal.n > 0 && !gal.missing.length && gal.count.startsWith('2 /') && gal.credits > 0) ok('about page', `${gal.n} drawings, gallery at ${gal.count}, ${gal.credits} credits`);
+    else bad('about page', JSON.stringify(gal));
     await home.goto(URL_, { waitUntil: 'networkidle', timeout: 60000 });
     const enAgain = await home.locator('text=Play vs computer').count();
     if (ptLang === 'pt-BR' && ptStory && enStory && ptStory !== enStory && enAgain) ok('language switch and card stories', `"${enStory.slice(0, 40)}…"`);
