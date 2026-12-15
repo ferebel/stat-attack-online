@@ -64,7 +64,7 @@ export class Host {
   accept(conn) {
     let id = null;
     conn.on('data', (msg) => {
-      if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+      if (this.closed || !msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
       if (msg.t === 'hello') {
         if (id) return;
         const cid = typeof msg.clientId === 'string' ? msg.clientId.slice(0, 40) : '';
@@ -94,7 +94,7 @@ export class Host {
     this.conns.delete(id);
     this.seen.delete(id);
     try { conn.close(); } catch (e) { /* ignore */ }
-    this.h.onLeave?.(id);
+    if (!this.closed) this.h.onLeave?.(id); // after close() the room is gone: nobody to tell
   }
 
   heartbeat() {
