@@ -30,28 +30,17 @@ export const TIMING = {
   memeResult: 4500,
 };
 
-export const JOKES = [
-  'É pavê ou pacomê? (Is this pudding for looking at, or for eating?)',
-  'Why did the cookie go to the doctor? Because it felt crummy!',
-  'What do you call a sleeping dinosaur? A dino-snore!',
-  'Why can’t a bicycle stand up on its own? It’s two-tired!',
-  'What do you call a fish with no eyes? A fsh!',
-  'Why did the banana go to the doctor? It wasn’t peeling well!',
-  'What do you call cheese that isn’t yours? Nacho cheese!',
-  'What do you call a bear with no teeth? A gummy bear!',
-  'Why are skeletons so calm? Nothing gets under their skin!',
-  'What did the ocean say to the beach? Nothing, it just waved!',
-  'Why did the scarecrow win a prize? He was outstanding in his field!',
-  'How do you make a tissue dance? Put a little boogie in it!',
-  'What’s orange and sounds like a parrot? A carrot!',
-  'What do you call a pig that does karate? A pork chop!',
-  'Why don’t eggs tell jokes? They’d crack each other up!',
-  'What did one toilet say to the other? You look a bit flushed!',
-  'What do you call a dog that does magic? A labracadabrador!',
-  'Why was the maths book sad? It had too many problems!',
-  'What do you call a sleeping bull? A bulldozer!',
-  'Why did the golfer wear two pairs of trousers? In case he got a hole in one!',
-];
+// Game speed (a lobby setting): how long computer players think, how long the
+// showdown stays up, and how long meme cards are shown. Fast is the original pace.
+export const SPEEDS = {
+  slow: { botMin: 4500, botMax: 7000, reveal: 30000, memeIntro: 10000, memeResult: 8000 },
+  normal: { botMin: 2800, botMax: 4500, reveal: 15000, memeIntro: 8000, memeResult: 6000 },
+  fast: { botMin: 1300, botMax: 2600, reveal: 7000, memeIntro: 6000, memeResult: 4500 },
+};
+export const timing = (settings) => ({ ...TIMING, ...(SPEEDS[settings?.speed] || SPEEDS.normal) });
+
+// Tio do Pavê jokes: the game picks a number and each screen shows that joke in its own language.
+export const JOKE_COUNT = 20;
 
 // Bots are characters from the deck.
 export const BOTS = [
@@ -117,7 +106,8 @@ export function buildDeck(settings) {
 export function newGame(players, settings = {}, now = Date.now(), rng = Math.random) {
   const st = {
     settings: { brasil: !!settings.brasil, joker: settings.joker !== false,
-      length: LENGTHS[settings.length] ? settings.length : 'quick', online: !!settings.online },
+      length: LENGTHS[settings.length] ? settings.length : 'quick', online: !!settings.online,
+      speed: SPEEDS[settings.speed] ? settings.speed : 'normal' },
     players: players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot,
       connected: true, pile: [], out: false, outRound: 0 })),
     pot: [],
@@ -161,8 +151,9 @@ function nextAliveAfter(st, id) {
   return (order.find((p) => p.pile.length > 0) || alive(st)[0])?.id ?? null;
 }
 
-function botDelay(rng) {
-  return TIMING.botMin + rng() * (TIMING.botMax - TIMING.botMin);
+function botDelay(st, rng) {
+  const T = timing(st.settings);
+  return T.botMin + rng() * (T.botMax - T.botMin);
 }
 
 function startRound(st, now, rng) {
@@ -188,7 +179,7 @@ function startRound(st, now, rng) {
   st.memeCount = 0;
   st.phase = 'choose';
   const a = player(st, st.active);
-  st.botAt = isAuto(a) ? now + (a.bot ? botDelay(rng) : TIMING.chooseAway) : null;
+  st.botAt = isAuto(a) ? now + (a.bot ? botDelay(st, rng) : TIMING.chooseAway) : null;
   st.deadline = !isAuto(a) && st.settings.online ? now + TIMING.chooseOnline : null;
   st.seq++;
 }
@@ -251,7 +242,7 @@ function pick(st, stat, now, rng) {
   st.round++;
   st.phase = 'reveal';
   st.ready = {};
-  st.deadline = now + TIMING.reveal;
+  st.deadline = now + timing(st.settings).reveal;
   st.botAt = null;
   st.seq++;
 }
@@ -297,7 +288,8 @@ function startMeme(st, owner, now, rng) {
   st.memeCount++;
   st.phase = 'meme';
   st.meme = { code, owner: owner.id, stage: 'intro', resp: {}, plan: {}, result: null, joke: null, goAt: null };
-  st.deadline = now + (isAuto(owner) ? TIMING.memeIntro - 2000 : TIMING.memeIntro);
+  const intro = timing(st.settings).memeIntro;
+  st.deadline = now + (isAuto(owner) ? intro - 2000 : intro);
   st.botAt = null;
   st.seq++;
 }
@@ -329,7 +321,7 @@ function memeBegin(st, now, rng) {
     for (const p of people) if (isAuto(p)) m.plan[p.id] = { at: now + 1200 + rng() * 4000, v: rng() < 0.5 ? 'biscoito' : 'bolacha' };
   } else if (kind === 'pave') {
     m.stage = 'joke';
-    m.joke = JOKES[Math.floor(rng() * JOKES.length)];
+    m.joke = Math.floor(rng() * JOKE_COUNT);
     st.deadline = now + TIMING.joke;
     for (const p of people) if (p.id !== m.owner && isAuto(p)) m.plan[p.id] = { at: now + 2500 + rng() * 5000, v: rng() < 0.65 };
   } else if (kind === 'forninho') {
@@ -351,7 +343,7 @@ function memeBegin(st, now, rng) {
 function memeResult(st, now, result) {
   st.meme.stage = 'result';
   st.meme.result = result;
-  st.deadline = now + TIMING.memeResult;
+  st.deadline = now + timing(st.settings).memeResult;
   st.seq++;
 }
 
@@ -461,7 +453,7 @@ export function tick(st, now = Date.now(), rng = Math.random) {
   const before = st.seq;
   if (st.phase === 'choose') {
     const a = player(st, st.active);
-    if (isAuto(a) && st.botAt == null) st.botAt = now + (a.bot ? botDelay(rng) : TIMING.chooseAway);
+    if (isAuto(a) && st.botAt == null) st.botAt = now + (a.bot ? botDelay(st, rng) : TIMING.chooseAway);
     if (!isAuto(a) && st.botAt != null) st.botAt = null;
     if ((st.botAt != null && now >= st.botAt) || (st.deadline != null && now >= st.deadline)) {
       pick(st, st.mods.total ? 0 : bestStat(a.pile[0], st.mods.lowest, rng), now, rng);

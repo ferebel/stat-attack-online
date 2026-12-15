@@ -4,14 +4,18 @@ import { DATA } from './cards.js';
 import * as E from './engine.js';
 import { Host, Client, makeCode, cleanCode, available } from './net.js';
 import { sfx, unlock, isMuted, setMuted } from './sound.js';
+import { LANGS, getLang, setLang, t, statName, cardName, seriesName, memeAction, botName, joke } from './i18n.js';
+import { LORE } from './lore.js';
 
 const SERIES = DATA.series;
 const HEROES = DATA.cards.filter((c) => c.kind === 'hero');
 const AVATARS = DATA.cards.filter((c) => c.kind === 'hero' || c.kind === 'joker').map((c) => c.code);
 const MAX_PLAYERS = 6;
-const cardSrc = (code, size = 'lg') => `assets/cards/${size}/${code}.webp`;
+const cardSrc = (code, size = 'lg') => `assets/cards/${getLang() === 'pt' ? 'pt/' : ''}${size}/${code}.webp`;
 const avatarSrc = (code) => `assets/avatars/${AVATARS.includes(code) ? code : 'A1'}.webp`;
+const flagSrc = (lang) => `assets/flags/${lang === 'pt' ? 'br' : 'gb'}.svg`;
 const STAT_COLORS = ['#E53935', '#1E88E5', '#8E24AA'];
+const SPEEDS = ['slow', 'normal', 'fast'];
 // where the three stat rows sit on a card, as % of the card (cards are 63 x 88 mm)
 const ROW = { left: (5 / 63) * 100, width: (53 / 63) * 100, height: (7 / 88) * 100, top: [60.2, 68.4, 76.6].map((v) => (v / 88) * 100) };
 
@@ -65,20 +69,25 @@ const S = {
   viewAt: 0,
   loop: null,
   screen: null,
+  redraw: null, // draws the current screen again (after a language change)
 };
 
 const defaultSettings = () => ({
   brasil: localStorage.getItem('sa-brasil') !== '0',
   length: ['quick', 'normal', 'epic'].includes(localStorage.getItem('sa-length')) ? localStorage.getItem('sa-length') : 'quick',
+  speed: SPEEDS.includes(localStorage.getItem('sa-speed')) ? localStorage.getItem('sa-speed') : 'normal',
 });
+
+// Computer players are named after their card, in each player's own language.
+const displayName = (p) => (p?.bot && String(p.id).startsWith('bot_') ? botName(p.id.slice(4)) : p?.name ?? '?');
 
 // ---------- small UI pieces ----------
 
 function toast(text, ms = 2600) {
-  const t = h('div', { class: 'toast', role: 'status', text });
-  document.body.append(t);
-  requestAnimationFrame(() => t.classList.add('show'));
-  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, ms);
+  const el = h('div', { class: 'toast', role: 'status', text });
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, ms);
 }
 
 function modal(content, { onClose, cls = '' } = {}) {
@@ -95,7 +104,7 @@ function confirmBox(text, yes, onYes) {
   const close = modal([
     h('p', { class: 'modal-text', text }),
     h('div', { class: 'row' },
-      h('button', { class: 'btn btn-ghost', text: 'No', onclick: () => close() }),
+      h('button', { class: 'btn btn-ghost', text: t('no'), onclick: () => close() }),
       h('button', { class: 'btn btn-red', text: yes, onclick: () => { close(); onYes(); } })),
   ]);
 }
@@ -109,17 +118,48 @@ function avatarImg(code, cls = 'avatar') {
 }
 
 function muteButton() {
-  const b = h('button', { class: 'icon-btn', 'aria-label': 'Sound on or off' });
+  const b = h('button', { class: 'icon-btn', 'aria-label': t('sound') });
   const draw = () => { b.textContent = isMuted() ? '🔇' : '🔊'; };
   b.addEventListener('click', () => { setMuted(!isMuted()); unlock(); draw(); });
   draw();
   return b;
 }
 
+function flagImg(lang, cls = 'flag') {
+  return h('img', { class: cls, src: flagSrc(lang), alt: '', draggable: 'false' });
+}
+
+// the flag button: choose English (UK) or Português (BR)
+function langButton() {
+  return h('button', { class: 'icon-btn flag-btn', 'aria-label': `${t('language')}: ${LANGS[getLang()].label}`, onclick: () => {
+    unlock(); sfx.tap();
+    const close = modal([
+      h('h2', { text: t('language') }),
+      h('div', { class: 'lang-list' }, Object.entries(LANGS).map(([code, L]) => h('button', {
+        class: 'btn lang-opt' + (code === getLang() ? ' on' : ''),
+        onclick: () => { sfx.tap(); close(); if (code !== getLang()) { setLang(code); redrawAll(); } },
+      }, flagImg(code, 'flag big'), h('span', { text: L.label })))),
+    ]);
+  } }, flagImg(getLang()));
+}
+
+const topIcons = () => h('div', { class: 'top-icons' }, langButton(), muteButton());
+
+let quiet = false; // true while redrawing for a language change: no sounds, no confetti
+function redrawAll() {
+  preload(true);
+  if (S.screen === 'game' && S.view) {
+    quiet = true;
+    G = null;
+    gotView(S.view);
+    quiet = false;
+  } else S.redraw?.();
+}
+
 function cardEl(code, { size = 'lg', hl = null, cls = '' } = {}) {
   const c = E.card(code);
   const wrap = h('div', { class: 'card ' + cls },
-    h('img', { src: cardSrc(code, size), alt: c ? c.name : 'card', draggable: 'false' }));
+    h('img', { src: cardSrc(code, size), alt: c ? cardName(c) : 'card', draggable: 'false' }));
   const rows = hl === 'total' ? [0, 1, 2] : hl == null ? [] : [hl];
   for (const r of rows) {
     wrap.append(h('div', { class: 'hl', style: { top: ROW.top[r] + '%', left: ROW.left + '%', width: ROW.width + '%', height: ROW.height + '%' } }));
@@ -127,12 +167,28 @@ function cardEl(code, { size = 'lg', hl = null, cls = '' } = {}) {
   return wrap;
 }
 
-function show(screenEl, name) {
+// A big card with its silly story underneath (tap anywhere to close).
+function showCardStory(code) {
+  const c = E.card(code);
+  const story = LORE[code]?.[getLang()];
+  sfx.flip();
+  let close;
+  const series = c && SERIES[c.series];
+  const box = c && story ? h('div', { class: 'story-box', style: { '--c': series?.base || '#C2185B' } },
+    h('div', { class: 'story-name', text: cardName(c) }),
+    h('div', { class: 'story-series', text: seriesName(series) + (c.num ? ` · ${c.num}/${DATA.heroCount}` : '') }),
+    h('p', { class: 'story-text', text: story }),
+    h('div', { class: 'story-close', text: t('tapToClose') })) : null;
+  close = modal(h('div', { class: 'zoom' + (box ? ' story' : ''), onclick: () => close() }, cardEl(code, { size: 'lg' }), box), { cls: 'zoom-back' });
+}
+
+function show(screenEl, name, redraw = null) {
   const same = S.screen === name;
   const y = window.scrollY;
   if (same) screenEl.classList.add('no-anim');
   app.replaceChildren(screenEl);
   S.screen = name;
+  S.redraw = redraw;
   window.scrollTo(0, same ? y : 0);
 }
 
@@ -148,14 +204,14 @@ function confetti(ms = 3500) {
     vx: (Math.random() - 0.5) * 3, vy: (2 + Math.random() * 4) * devicePixelRatio, a: Math.random() * 6, c: randomOf(cols),
   }));
   const start = performance.now();
-  (function frame(t) {
+  (function frame(tm) {
     ctx.clearRect(0, 0, W, H);
     for (const b of bits) {
       b.x += b.vx; b.y += b.vy; b.a += 0.1;
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.fillStyle = b.c;
       ctx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); ctx.restore();
     }
-    if (t - start < ms) requestAnimationFrame(frame); else cv.remove();
+    if (tm - start < ms) requestAnimationFrame(frame); else cv.remove();
   })(start);
 }
 
@@ -163,16 +219,16 @@ function confetti(ms = 3500) {
 
 function homeScreen() {
   leaveRoom(true);
-  const nameInput = h('input', { class: 'name-input', maxlength: 14, placeholder: 'Your name', value: profile.name, autocomplete: 'off', 'aria-label': 'Your name' });
+  const nameInput = h('input', { class: 'name-input', maxlength: 14, placeholder: t('yourName'), value: profile.name, autocomplete: 'off', 'aria-label': t('yourName') });
   nameInput.addEventListener('input', () => { profile.name = cleanName(nameInput.value); saveProfile(); });
-  const av = h('button', { class: 'avatar-btn', 'aria-label': 'Choose your character', onclick: () => avatarPicker((code) => { profile.avatar = code; saveProfile(); av.replaceChildren(avatarImg(code, 'avatar big'), h('span', { class: 'avatar-edit', text: '✎' })); }) },
+  const av = h('button', { class: 'avatar-btn', 'aria-label': t('chooseCharacter'), onclick: () => avatarPicker((code) => { profile.avatar = code; saveProfile(); av.replaceChildren(avatarImg(code, 'avatar big'), h('span', { class: 'avatar-edit', text: '✎' })); }) },
     avatarImg(profile.avatar, 'avatar big'), h('span', { class: 'avatar-edit', text: '✎' }));
 
   const needName = (next) => () => {
     if (!profile.name) {
       nameInput.focus();
       nameInput.classList.remove('shake'); void nameInput.offsetWidth; nameInput.classList.add('shake');
-      toast('Type your name first!');
+      toast(t('typeNameFirst'));
       return;
     }
     next();
@@ -183,65 +239,66 @@ function homeScreen() {
     cardEl('C6', { size: 'sm', cls: 'f1' }), cardEl('back', { size: 'sm', cls: 'f2' }), cardEl('E8', { size: 'sm', cls: 'f3' }));
 
   show(h('div', { class: 'screen home' },
-    h('div', { class: 'top-right' }, muteButton()),
+    h('div', { class: 'top-right' }, topIcons()),
     fan,
     h('h1', { class: 'logo' }, 'STAT ATTACK!'),
     h('div', { class: 'logo-sub', text: 'ONLINE' }),
     h('div', { class: 'profile' }, av, nameInput),
-    rejoin ? h('div', { class: 'panel rejoin' }, h('p', { text: `You were playing in room ${rejoin}.` }),
-      btn(`Rejoin room ${rejoin}`, needName(() => joinRoom(rejoin)), 'btn-green')) : null,
+    rejoin ? h('div', { class: 'panel rejoin' }, h('p', { text: t('wereInRoom', rejoin) }),
+      btn(t('rejoinRoom', rejoin), needName(() => joinRoom(rejoin)), 'btn-green')) : null,
     h('div', { class: 'menu' },
-      btn('Play with friends', needName(() => friendsScreen(S.pendingRoom || '')), 'btn-big btn-gold'),
-      btn('Play vs computer', needName(soloLobby), 'btn-big btn-blue'),
+      btn(t('playFriends'), needName(() => friendsScreen(S.pendingRoom || '')), 'btn-big btn-gold'),
+      btn(t('playComputer'), needName(soloLobby), 'btn-big btn-blue'),
       h('div', { class: 'row' },
-        btn('Cards', collectionScreen, 'btn-pink'),
-        btn('How to play', rulesScreen, 'btn-green'))),
-    h('div', { class: 'credit', text: 'Cards and characters invented by a very creative 8-year-old.' }),
-  ), 'home');
+        btn(t('cards'), () => collectionScreen(), 'btn-pink'),
+        btn(t('howToPlay'), rulesScreen, 'btn-green'))),
+    h('div', { class: 'credit', text: t('credit') }),
+  ), 'home', homeScreen);
 }
 
 function avatarPicker(onPick) {
   const grid = h('div', { class: 'avatar-grid' });
   let close;
   for (const code of AVATARS) {
-    grid.append(h('button', { class: 'avatar-pick', 'aria-label': E.card(code).name, onclick: () => { sfx.tap(); onPick(code); close(); } },
-      avatarImg(code), h('span', { text: E.card(code).name })));
+    const name = cardName(E.card(code));
+    grid.append(h('button', { class: 'avatar-pick', 'aria-label': name, onclick: () => { sfx.tap(); onPick(code); close(); } },
+      avatarImg(code), h('span', { text: name })));
   }
-  close = modal([h('h2', { text: 'Pick your character' }), grid], { cls: 'wide' });
+  close = modal([h('h2', { text: t('pickCharacter') }), grid], { cls: 'wide' });
 }
 
 // ---------- PLAY WITH FRIENDS ----------
 
 function friendsScreen(prefill = '') {
-  const input = h('input', { class: 'code-input', maxlength: 4, placeholder: 'CODE', value: prefill, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Room code' });
+  const input = h('input', { class: 'code-input', maxlength: 4, placeholder: t('codePlaceholder'), value: prefill, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': t('roomCodeAria') });
   input.addEventListener('input', () => { const v = cleanCode(input.value); if (v !== input.value) input.value = v; });
   const join = () => {
     const code = cleanCode(input.value);
-    if (code.length !== 4) { toast('A room code has 4 letters'); input.focus(); return; }
+    if (code.length !== 4) { toast(t('codeHas4')); input.focus(); return; }
     joinRoom(code);
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
   show(h('div', { class: 'screen friends' },
-    h('div', { class: 'top-bar' }, btn('◀ Back', homeScreen, 'btn-small btn-ghost'), muteButton()),
-    h('h2', { class: 'title', text: 'Play with friends' }),
+    h('div', { class: 'top-bar' }, btn(t('back'), homeScreen, 'btn-small btn-ghost'), topIcons()),
+    h('h2', { class: 'title', text: t('playFriends') }),
     h('div', { class: 'panel' },
-      h('h3', { text: 'Start a new room' }),
-      h('p', { text: 'You get a code to send to your friends.' }),
-      btn('Create a room', () => createRoom(), 'btn-big btn-gold')),
-    h('div', { class: 'or', text: 'or' }),
+      h('h3', { text: t('startNewRoom') }),
+      h('p', { text: t('youGetCode') }),
+      btn(t('createRoom'), () => createRoom(), 'btn-big btn-gold')),
+    h('div', { class: 'or', text: t('or') }),
     h('div', { class: 'panel' },
-      h('h3', { text: 'Join a friend' }),
-      h('p', { text: 'Type the 4-letter code your friend gave you.' }),
+      h('h3', { text: t('joinFriend') }),
+      h('p', { text: t('typeCode') }),
       input,
-      btn('Join', join, 'btn-big btn-blue')),
-  ), 'friends');
+      btn(t('join'), join, 'btn-big btn-blue')),
+  ), 'friends', () => friendsScreen(input.value));
   if (prefill) input.focus();
 }
 
 function waitingScreen(text, onCancel) {
   show(h('div', { class: 'screen waiting' },
     h('div', { class: 'spinner' }), h('p', { class: 'big-text', text }),
-    btn('Cancel', onCancel, 'btn-ghost')), 'waiting');
+    btn(t('cancel'), onCancel, 'btn-ghost')), 'waiting');
 }
 
 function errorScreen(title, text, actions) {
@@ -259,7 +316,7 @@ const me = () => ({ id: profile.id, name: profile.name || 'Player', avatar: prof
 
 function createRoom(tries = 0) {
   if (!available()) {
-    errorScreen('Online play is not working', 'This browser could not load the online part of the game.', [btn('Play vs computer', soloLobby, 'btn-blue'), btn('Menu', homeScreen, 'btn-ghost')]);
+    errorScreen(t('onlineNotWorking'), t('browserCannot'), [btn(t('playComputer'), soloLobby, 'btn-blue'), btn(t('menu'), homeScreen, 'btn-ghost')]);
     return;
   }
   leaveRoom(true);
@@ -275,9 +332,9 @@ function createRoom(tries = 0) {
       if (S.net !== host) return;
       if (kind === 'taken' && tries < 4) { host.close(); S.net = null; createRoom(tries + 1); return; }
       if (!S.lobby.open || kind === 'network') {
-        if (S.game) { toast('Lost the internet connection…', 4000); return; }
-        errorScreen('Could not open a room', 'The online game service did not answer. Check the internet and try again.',
-          [btn('Try again', () => createRoom(), 'btn-gold'), btn('Play vs computer', soloLobby, 'btn-blue'), btn('Menu', homeScreen, 'btn-ghost')]);
+        if (S.game) { toast(t('lostInternet'), 4000); return; }
+        errorScreen(t('couldNotOpen'), t('serviceNoAnswer'),
+          [btn(t('tryAgain'), () => createRoom(), 'btn-gold'), btn(t('playComputer'), soloLobby, 'btn-blue'), btn(t('menu'), homeScreen, 'btn-ghost')]);
       }
     },
     onHello: (id, msg) => hostHello(id, msg),
@@ -287,7 +344,7 @@ function createRoom(tries = 0) {
   });
   S.net = host;
   host.start();
-  waitingScreen('Opening your room…', homeScreen);
+  waitingScreen(t('openingRoom'), homeScreen);
   startLoop();
 }
 
@@ -301,7 +358,7 @@ function hostHello(id, msg) {
     E.setConnected(S.game, id, true, Date.now());
     const m = S.lobby.members.find((x) => x.id === id);
     if (m) m.connected = true;
-    toast(`${p.name} is back!`);
+    toast(t('isBack', p.name));
     sync();
     return true;
   }
@@ -316,7 +373,7 @@ function hostHello(id, msg) {
 function hostLeave(id) {
   if (S.game) {
     const p = E.player(S.game, id);
-    if (p) { E.setConnected(S.game, id, false, Date.now()); toast(`${p.name} left. The computer plays for them.`); sync(); }
+    if (p) { E.setConnected(S.game, id, false, Date.now()); toast(t('leftCpu', p.name)); sync(); }
     const m = S.lobby.members.find((x) => x.id === id);
     if (m) m.connected = false;
   } else {
@@ -365,8 +422,8 @@ function startLoop() {
   }, 150);
 }
 
-function leaveRoom(quiet) {
-  if (!quiet) sessionStorage.removeItem('sa-room');
+function leaveRoom(isQuiet) {
+  if (!isQuiet) sessionStorage.removeItem('sa-room');
   clearInterval(S.loop);
   S.loop = null;
   if (S.net) { try { S.net.close(); } catch (e) { /* ignore */ } }
@@ -377,7 +434,7 @@ function leaveRoom(quiet) {
   S.lobby = null;
   S.code = null;
   closeOverlays();
-  if (!quiet) homeScreen();
+  if (!isQuiet) homeScreen();
 }
 
 // ---------- playing against the computer ----------
@@ -403,7 +460,7 @@ function addBot() {
 
 function joinRoom(code) {
   if (!available()) {
-    errorScreen('Online play is not working', 'This browser could not load the online part of the game.', [btn('Menu', homeScreen, 'btn-ghost')]);
+    errorScreen(t('onlineNotWorking'), t('browserCannot'), [btn(t('menu'), homeScreen, 'btn-ghost')]);
     return;
   }
   leaveRoom(true);
@@ -417,29 +474,29 @@ function joinRoom(code) {
       else if (msg.t === 'view' && msg.view) gotView(msg.view);
       else if (msg.t === 'refused') {
         sessionStorage.removeItem('sa-room');
-        const why = { full: 'That room is full (6 players max).', started: 'That game has already started. Ask your friend to start a new one!', kicked: 'The host removed you from the room.' }[msg.why] || 'The room said no.';
-        errorScreen('Could not join', why, [btn('Back', () => friendsScreen(), 'btn-gold')]);
+        const why = { full: t('roomFull'), started: t('roomStarted'), kicked: t('kicked') }[msg.why] || t('roomSaidNo');
+        errorScreen(t('couldNotJoin'), why, [btn(t('backBtn'), () => friendsScreen(), 'btn-gold')]);
       }
     },
     onError: (kind) => {
       if (S.net !== client) return;
       sessionStorage.removeItem('sa-room');
-      if (kind === 'noroom') errorScreen('Room not found', `There is no room called ${code}. Check the code with your friend.`, [btn('Try again', () => friendsScreen(code), 'btn-gold'), btn('Menu', homeScreen, 'btn-ghost')]);
-      else errorScreen('Could not connect', 'The online game service did not answer. Check the internet and try again.', [btn('Try again', () => joinRoom(code), 'btn-gold'), btn('Menu', homeScreen, 'btn-ghost')]);
+      if (kind === 'noroom') errorScreen(t('roomNotFound'), t('noRoomCalled', code), [btn(t('tryAgain'), () => friendsScreen(code), 'btn-gold'), btn(t('menu'), homeScreen, 'btn-ghost')]);
+      else errorScreen(t('couldNotConnect'), t('serviceNoAnswer'), [btn(t('tryAgain'), () => joinRoom(code), 'btn-gold'), btn(t('menu'), homeScreen, 'btn-ghost')]);
     },
-    onLost: () => { if (!reconnecting) { reconnecting = h('div', { class: 'reconnect', text: 'Reconnecting…' }); document.body.append(reconnecting); } },
+    onLost: () => { if (!reconnecting) { reconnecting = h('div', { class: 'reconnect', text: t('reconnecting') }); document.body.append(reconnecting); } },
     onBack: () => { reconnecting?.remove(); reconnecting = null; },
     onEnded: (why) => {
       reconnecting?.remove(); reconnecting = null;
       if (S.net !== client) return;
       sessionStorage.removeItem('sa-room');
-      errorScreen(why === 'lost' ? 'Lost the game' : 'Game over', why === 'lost' ? 'We lost the connection to the room.' : 'The host closed the room.', [btn('Menu', homeScreen, 'btn-gold')]);
+      errorScreen(why === 'lost' ? t('connectionLost') : t('gameOver'), why === 'lost' ? t('lostConnection') : t('hostClosed'), [btn(t('menu'), homeScreen, 'btn-gold')]);
     },
   });
   S.net = client;
   sessionStorage.setItem('sa-room', code);
   client.start();
-  waitingScreen(`Joining room ${code}…`, homeScreen);
+  waitingScreen(t('joiningRoom', code), homeScreen);
 }
 
 function sendAct(a) {
@@ -458,43 +515,45 @@ function lobbyScreen() {
 
   const list = h('div', { class: 'players' });
   for (const m of L.members) {
+    const name = displayName(m);
     list.append(h('div', { class: 'player-row' + (m.id === profile.id ? ' me' : '') },
       avatarImg(m.avatar),
-      h('span', { class: 'pname', text: m.name + (m.id === profile.id ? ' (you)' : '') }),
-      m.id === L.hostId ? h('span', { class: 'tag tag-gold', text: 'HOST' }) : null,
-      m.bot ? h('span', { class: 'tag', text: 'COMPUTER' }) : null,
-      amHost && m.id !== profile.id ? h('button', { class: 'icon-btn small', 'aria-label': 'Remove ' + m.name, text: '✕', onclick: () => {
+      h('span', { class: 'pname', text: name + (m.id === profile.id ? t('youTag') : '') }),
+      m.id === L.hostId ? h('span', { class: 'tag tag-gold', text: t('hostTag') }) : null,
+      m.bot ? h('span', { class: 'tag', text: t('computerTag') }) : null,
+      amHost && m.id !== profile.id ? h('button', { class: 'icon-btn small', 'aria-label': t('remove', name), text: '✕', onclick: () => {
         if (!m.bot && S.net) S.net.kick(m.id);
         L.members = L.members.filter((x) => x.id !== m.id);
         broadcastLobby(); lobbyScreen();
       } }) : null));
   }
-  for (let i = L.members.length; i < (S.mode === 'solo' ? 2 : 2); i++) {
-    list.append(h('div', { class: 'player-row empty', text: S.mode === 'solo' ? 'Add a computer player' : 'Waiting for a friend…' }));
+  for (let i = L.members.length; i < 2; i++) {
+    list.append(h('div', { class: 'player-row empty', text: S.mode === 'solo' ? t('addComputerSlot') : t('waitingFriend') }));
   }
 
   const setting = (label, key, options) => h('div', { class: 'setting' },
-    h('div', { class: 'setting-label', text: label }),
+    h('div', { class: 'setting-label' }, label),
     h('div', { class: 'seg' }, options.map(([val, text]) => h('button', {
-      class: 'seg-btn' + (L.settings[key] === val ? ' on' : ''), disabled: !amHost,
+      class: 'seg-btn' + ((L.settings[key] ?? 'normal') === val ? ' on' : ''), disabled: !amHost,
       onclick: () => { sfx.tap(); L.settings[key] = val; localStorage.setItem('sa-' + key, typeof val === 'boolean' ? (val ? '1' : '0') : val); broadcastLobby(); lobbyScreen(); },
     }, text))));
 
   const settings = h('div', { class: 'panel settings' },
-    setting('Game length', 'length', [['quick', 'Quick · 15 rounds'], ['normal', 'Normal · 30'], ['epic', 'Epic · win every card']]),
-    setting('Modo Brasil meme cards 🇧🇷', 'brasil', [[true, 'On'], [false, 'Off']]));
+    setting(t('speed'), 'speed', [['slow', t('slow')], ['normal', t('normalSpeed')], ['fast', t('fast')]]),
+    setting(t('gameLength'), 'length', [['quick', t('quick')], ['normal', t('normal')], ['epic', t('epic')]]),
+    setting([t('memeCards'), ' ', flagImg('pt', 'flag inline')], 'brasil', [[true, t('on')], [false, t('off')]]));
 
   let codeBox = null;
   if (S.mode !== 'solo') {
     const link = `${location.origin}${location.pathname}?room=${S.code}`;
     codeBox = h('div', { class: 'panel code-box' },
-      h('div', { class: 'code-label', text: 'ROOM CODE' }),
+      h('div', { class: 'code-label', text: t('roomCode') }),
       h('div', { class: 'code-big', text: S.code }),
-      h('p', { text: amHost ? 'Your friends open the game, tap “Play with friends” and type this code.' : 'You are in! Waiting for the host to start the game.' }),
-      amHost ? btn('Share the link', async () => {
+      h('p', { text: amHost ? t('friendsOpen') : t('youAreIn') }),
+      amHost ? btn(t('shareLink'), async () => {
         try {
-          if (navigator.share) await navigator.share({ title: 'STAT ATTACK!', text: `Join my STAT ATTACK! game. Room code: ${S.code}`, url: link });
-          else { await navigator.clipboard.writeText(link); toast('Link copied! Paste it to your friends.'); }
+          if (navigator.share) await navigator.share({ title: 'STAT ATTACK!', text: t('shareText', S.code), url: link });
+          else { await navigator.clipboard.writeText(link); toast(t('linkCopied')); }
         } catch (e) { /* they closed the share sheet */ }
       }, 'btn-small btn-blue') : null);
   }
@@ -502,25 +561,25 @@ function lobbyScreen() {
   const canStart = L.members.length >= 2;
   const actions = amHost
     ? h('div', { class: 'menu' },
-      L.members.length < MAX_PLAYERS ? btn('+ Add a computer player', () => { addBot(); broadcastLobby(); lobbyScreen(); }, 'btn-ghost') : null,
-      h('button', { class: 'btn btn-big btn-gold' + (canStart ? '' : ' disabled'), onclick: () => {
+      L.members.length < MAX_PLAYERS ? btn(t('addBot'), () => { addBot(); broadcastLobby(); lobbyScreen(); }, 'btn-ghost') : null,
+      h('button', { class: 'btn btn-big btn-gold btn-start' + (canStart ? '' : ' disabled'), onclick: () => {
         unlock();
-        if (!canStart) { toast(S.mode === 'solo' ? 'Add a computer player first' : 'Wait for a friend, or add a computer player'); return; }
+        if (!canStart) { toast(S.mode === 'solo' ? t('addBotFirst') : t('waitFriendOrBot')); return; }
         startGame();
-      } }, 'START!'))
-    : h('div', { class: 'menu' }, h('div', { class: 'waiting-host' }, h('div', { class: 'spinner small' }), 'Waiting for the host to press START…'));
+      } }, t('start')))
+    : h('div', { class: 'menu' }, h('div', { class: 'waiting-host' }, h('div', { class: 'spinner small' }), t('waitingHostStart')));
 
   show(h('div', { class: 'screen lobby' },
     h('div', { class: 'top-bar' },
-      btn(amHost && S.mode === 'host' ? '◀ Close room' : '◀ Leave', () => leaveRoom(false), 'btn-small btn-ghost'),
-      muteButton()),
-    h('h2', { class: 'title', text: S.mode === 'solo' ? 'Play vs computer' : 'Game room' }),
+      btn(amHost && S.mode === 'host' ? t('closeRoom') : t('leaveRoom'), () => leaveRoom(false), 'btn-small btn-ghost'),
+      topIcons()),
+    h('h2', { class: 'title', text: S.mode === 'solo' ? t('vsComputer') : t('gameRoom') }),
     codeBox,
-    h('div', { class: 'panel' }, h('h3', { text: `Players (${L.members.length}/${MAX_PLAYERS})` }), list),
+    h('div', { class: 'panel' }, h('h3', { text: t('players', L.members.length, MAX_PLAYERS) }), list),
     settings,
     actions,
-    S.mode === 'host' && humans > 1 ? h('p', { class: 'hint', text: 'Keep this screen open while you play: your device runs the game for everyone.' }) : null,
-  ), 'lobby');
+    S.mode === 'host' && humans > 1 ? h('p', { class: 'hint', text: t('keepOpen') }) : null,
+  ), 'lobby', lobbyScreen);
 }
 
 function startGame() {
@@ -533,10 +592,11 @@ function startGame() {
   sync();
 }
 
-let preloaded = false;
-function preload() {
-  if (preloaded) return;
-  preloaded = true;
+const preloaded = new Set();
+function preload(force = false) {
+  const lang = getLang();
+  if (preloaded.has(lang) || (force && !S.game)) return;
+  preloaded.add(lang);
   const codes = DATA.cards.map((c) => c.code);
   codes.forEach((c) => { new Image().src = cardSrc(c, 'sm'); });
   setTimeout(() => codes.forEach((c) => { new Image().src = cardSrc(c, 'lg'); }), 2500);
@@ -547,8 +607,8 @@ function preload() {
 let G = null; // references to the game screen's parts
 
 function gameScreen() {
-  const exit = h('button', { class: 'icon-btn', 'aria-label': 'Leave the game', text: '✕', onclick: () => {
-    confirmBox(S.mode === 'host' ? 'Leave the game? It ends for everyone.' : 'Leave the game?', 'Leave', () => leaveRoom(false));
+  const exit = h('button', { class: 'icon-btn', 'aria-label': t('leaveGameAria'), text: '✕', onclick: () => {
+    confirmBox(S.mode === 'host' ? t('leaveEndsAll') : t('leaveGameQ'), t('leave'), () => leaveRoom(false));
   } });
   G = {
     round: h('div', { class: 'round' }),
@@ -565,7 +625,7 @@ function gameScreen() {
     cardCode: null,
   };
   G.root = h('div', { class: 'screen game' },
-    h('div', { class: 'game-top' }, exit, G.round, G.code, muteButton()),
+    h('div', { class: 'game-top' }, exit, G.round, G.code, topIcons()),
     G.opps,
     h('div', { class: 'table' },
       h('div', { class: 'table-card' }, G.cardBox),
@@ -575,8 +635,9 @@ function gameScreen() {
 }
 
 function nameOf(id) {
-  if (id === profile.id) return 'You';
-  return S.view?.players.find((p) => p.id === id)?.name || '???';
+  if (id === profile.id) return t('you');
+  const p = S.view?.players.find((x) => x.id === id);
+  return p ? displayName(p) : '???';
 }
 
 let lastPhaseKey = '';
@@ -597,71 +658,71 @@ function gotView(v) {
 
 function renderGame(v) {
   const myP = v.players.find((p) => p.id === profile.id);
-  G.round.textContent = v.maxRounds ? `ROUND ${Math.min(v.round, v.maxRounds)}/${v.maxRounds}` : `ROUND ${v.round}`;
+  G.round.textContent = v.maxRounds ? t('roundOf', Math.min(v.round, v.maxRounds), v.maxRounds) : t('round', v.round);
   G.code.textContent = S.mode === 'client' || S.mode === 'host' ? S.code || '' : '';
 
   // players strip
   G.opps.replaceChildren(...v.players.map((p) => h('div', {
     class: 'opp' + (p.id === v.active && v.phase === 'choose' ? ' active' : '') + (p.out ? ' out' : '') + (p.id === profile.id ? ' me' : '') + (!p.connected ? ' away' : ''),
   }, avatarImg(p.avatar),
-  h('div', { class: 'opp-name', text: p.id === profile.id ? 'You' : p.name }),
+  h('div', { class: 'opp-name', text: p.id === profile.id ? t('you') : displayName(p) }),
   h('div', { class: 'opp-count' }, h('span', { class: 'mini-card' }), String(p.count)),
-  p.out ? h('div', { class: 'opp-tag', text: 'OUT' }) : !p.connected ? h('div', { class: 'opp-tag', text: 'AWAY' }) : p.bot ? h('div', { class: 'opp-tag bot', text: 'CPU' }) : null)));
+  p.out ? h('div', { class: 'opp-tag', text: t('outTag') }) : !p.connected ? h('div', { class: 'opp-tag', text: t('awayTag') }) : p.bot ? h('div', { class: 'opp-tag bot', text: t('cpuTag') }) : null)));
 
-  // my card
+  // my card: tap it to read its story, tap a stat row to play it
   const iAmOut = !myP || myP.count === 0;
   const myTurn = v.phase === 'choose' && v.active === profile.id && !iAmOut;
   if (v.myTop && v.myTop !== G.cardCode) {
     G.cardCode = v.myTop;
-    G.cardBox.replaceChildren(cardEl(v.myTop, { cls: 'mycard deal' }));
+    const code = v.myTop;
+    const el = cardEl(code, { cls: 'mycard deal tappable' });
+    el.addEventListener('click', () => showCardStory(code));
+    el.append(h('span', { class: 'story-dot', 'aria-hidden': 'true', text: '📖' }));
+    G.cardBox.replaceChildren(el);
   } else if (!v.myTop && iAmOut && G.cardCode !== 'out') {
     G.cardCode = 'out';
-    G.cardBox.replaceChildren(h('div', { class: 'out-box' }, h('div', { class: 'big-emoji', text: '😵' }), h('p', { text: 'You ran out of cards!' }), h('p', { class: 'small', text: 'Watch the others finish the game.' })));
+    G.cardBox.replaceChildren(h('div', { class: 'out-box' }, h('div', { class: 'big-emoji', text: '😵' }), h('p', { text: t('ranOut') }), h('p', { class: 'small', text: t('watchOthers') })));
   }
   const cardNode = G.cardBox.querySelector('.card');
   if (cardNode) {
     cardNode.querySelectorAll('.hot').forEach((n) => n.remove());
     cardNode.classList.toggle('my-turn', myTurn);
     if (myTurn && !v.mods.total) {
-      [0, 1, 2].forEach((i) => cardNode.append(h('button', { class: 'hot', 'aria-label': E.STAT_NAMES[i],
+      [0, 1, 2].forEach((i) => cardNode.append(h('button', { class: 'hot', 'aria-label': statName(i),
         style: { top: ROW.top[i] + '%', left: ROW.left + '%', width: ROW.width + '%', height: ROW.height + '%' },
-        onclick: () => { sfx.pick(); sendAct({ type: 'pick', stat: i }); } })));
+        onclick: (e) => { e.stopPropagation(); sfx.pick(); sendAct({ type: 'pick', stat: i }); } })));
     }
   }
 
   // banner + modifiers
-  const activeName = nameOf(v.active);
-  if (iAmOut && v.phase !== 'over') G.banner.textContent = 'You are out. Watching…';
-  else if (v.phase === 'choose') G.banner.textContent = myTurn ? (v.mods.total ? 'Your turn! Add them up!' : 'Your turn! Pick a stat') : `${activeName} is picking…`;
-  else if (v.phase === 'meme') G.banner.textContent = 'Meme card!';
-  else if (v.phase === 'reveal') G.banner.textContent = 'Showdown!';
-  else G.banner.textContent = 'Game over';
+  if (iAmOut && v.phase !== 'over') G.banner.textContent = t('youAreOut');
+  else if (v.phase === 'choose') G.banner.textContent = myTurn ? (v.mods.total ? t('yourTurnAdd') : t('yourTurnPick')) : t('isPicking', nameOf(v.active));
+  else if (v.phase === 'meme') G.banner.textContent = t('memeCard');
+  else if (v.phase === 'reveal') G.banner.textContent = t('showdown');
+  else G.banner.textContent = t('gameOver');
   G.banner.classList.toggle('mine', myTurn);
   const mods = [];
-  if (v.mods.lowest) mods.push(h('div', { class: 'mod mod-lowest' }, '🎉 SEXTOU! The LOWEST number wins this round'));
-  if (v.mods.total) mods.push(h('div', { class: 'mod mod-total' }, '🧮 CALCULADORA! Add up all 3 stats this round'));
-  if (v.pot > 0) mods.push(h('div', { class: 'mod mod-pot' }, `🃏 ${v.pot} card${v.pot === 1 ? '' : 's'} in the middle for the next winner`));
+  if (v.mods.lowest) mods.push(h('div', { class: 'mod mod-lowest' }, t('modLowest')));
+  if (v.mods.total) mods.push(h('div', { class: 'mod mod-total' }, t('modTotal')));
+  if (v.pot > 0) mods.push(h('div', { class: 'mod mod-pot' }, t('pot', v.pot)));
   G.mods.replaceChildren(...mods);
 
   // stat buttons (big, for small fingers)
+  const statBtn = (i, value) => h('button', { class: 'stat-btn' + (statName(i).length > 8 ? ' long' : ''), disabled: !myTurn, style: { '--c': STAT_COLORS[i] },
+    onclick: () => { sfx.pick(); sendAct({ type: 'pick', stat: i }); } },
+  h('span', { class: 'stat-name', text: statName(i) }), h('span', { class: 'stat-val', text: value }));
   if (v.myTop && E.card(v.myTop)?.kind === 'hero') {
     const c = E.card(v.myTop);
     if (v.mods.total) {
       G.stats.replaceChildren(h('button', { class: 'stat-btn total', disabled: !myTurn,
         onclick: () => { sfx.pick(); sendAct({ type: 'pick', stat: 0 }); } },
-      h('span', { class: 'stat-name', text: 'ADD THEM UP!' }), h('span', { class: 'stat-val', text: String(E.totalStat(v.myTop)) })));
-    } else {
-      G.stats.replaceChildren(...[0, 1, 2].map((i) => h('button', { class: 'stat-btn', disabled: !myTurn, style: { '--c': STAT_COLORS[i] },
-        onclick: () => { sfx.pick(); sendAct({ type: 'pick', stat: i }); } },
-      h('span', { class: 'stat-name', text: E.STAT_NAMES[i] }), h('span', { class: 'stat-val', text: c.stats[i] }))));
-    }
+      h('span', { class: 'stat-name', text: t('addThemUp') }), h('span', { class: 'stat-val', text: String(E.totalStat(v.myTop)) })));
+    } else G.stats.replaceChildren(...[0, 1, 2].map((i) => statBtn(i, c.stats[i])));
   } else if (v.myTop && E.isJoker(v.myTop)) {
-    G.stats.replaceChildren(...[0, 1, 2].map((i) => h('button', { class: 'stat-btn', disabled: !myTurn, style: { '--c': STAT_COLORS[i] },
-      onclick: () => { sfx.pick(); sendAct({ type: 'pick', stat: i }); } },
-    h('span', { class: 'stat-name', text: E.STAT_NAMES[i] }), h('span', { class: 'stat-val', text: '???' }))));
+    G.stats.replaceChildren(...[0, 1, 2].map((i) => statBtn(i, '???')));
   } else G.stats.replaceChildren();
   G.stats.classList.toggle('my-turn', myTurn);
-  G.info.textContent = iAmOut ? '' : `You have ${myP.count} card${myP.count === 1 ? '' : 's'}${v.myTop && E.isJoker(v.myTop) ? ' · JOKER! Heads it wins, tails it loses' : ''}`;
+  G.info.textContent = iAmOut ? '' : t('youHave', myP.count) + (v.myTop && E.isJoker(v.myTop) ? t('jokerInfo') : '');
 
   // overlays
   if (v.phase === 'reveal') renderReveal(v);
@@ -691,42 +752,45 @@ function openOverlay(key, build) {
 function renderReveal(v) {
   const r = v.reveal;
   const fresh = openOverlay('reveal-' + r.round, () => {
-    const statTitle = r.total ? 'ADD THEM UP!' : E.STAT_NAMES[r.stat];
+    const statTitle = r.total ? t('addThemUp') : statName(r.stat);
     const cards = h('div', { class: 'rv-cards n' + r.entries.length });
     r.entries.forEach((e, idx) => {
       const p = v.players.find((x) => x.id === e.id);
       const win = r.winners.includes(e.id) && !r.draw;
       const c = E.card(e.code);
       let val;
-      if (e.joker) val = h('div', { class: 'rv-val coin ' + e.coin }, e.coin === 'heads' ? 'HEADS! 🎉' : 'TAILS 😭');
+      if (e.joker) val = h('div', { class: 'rv-val coin ' + e.coin }, e.coin === 'heads' ? t('heads') : t('tails'));
       else if (e.meme) val = h('div', { class: 'rv-val', text: '—' });
       else val = h('div', { class: 'rv-val', text: r.total ? String(e.value) : c.stats[r.stat] });
+      const cardNode = cardEl(e.code, { size: 'sm', hl: e.joker || e.meme ? null : r.total ? 'total' : r.stat, cls: 'tappable' });
+      cardNode.addEventListener('click', () => showCardStory(e.code));
       cards.append(h('div', { class: 'rv-card' + (win ? ' win' : '') + (r.draw && r.winners.includes(e.id) ? ' tie' : ''), style: { '--d': idx * 0.18 + 's' } },
-        h('div', { class: 'rv-name' }, avatarImg(p?.avatar), h('span', { text: e.id === profile.id ? 'You' : p?.name || '?' })),
-        cardEl(e.code, { size: 'sm', hl: e.joker || e.meme ? null : r.total ? 'total' : r.stat }),
+        h('div', { class: 'rv-name' }, avatarImg(p?.avatar), h('span', { text: e.id === profile.id ? t('you') : displayName(p) })),
+        cardNode,
         val,
         win ? h('div', { class: 'crown', text: '👑' }) : null));
     });
     let result;
-    if (r.draw) result = r.winners.length ? `DRAW! ${r.pot} cards go in the middle` : `Nobody wins! ${r.pot} cards go in the middle`;
+    if (r.draw) result = r.winners.length ? t('drawPot', r.pot) : t('nobodyWins', r.pot);
     else {
       const w = r.winners[0];
-      result = `${w === profile.id ? 'YOU WIN' : nameOf(w).toUpperCase() + ' WINS'} ${r.won} CARDS!`;
+      result = w === profile.id ? t('youWinCards', r.won) : t('winsCards', nameOf(w), r.won);
     }
-    const joker = r.entries.find((e) => e.joker);
-    const nextBtn = h('button', { class: 'btn btn-gold btn-next', onclick: () => { sfx.tap(); nextBtn.disabled = true; nextBtn.textContent = 'Waiting…'; sendAct({ type: 'next' }); } }, 'NEXT ▶');
+    const jokerEntry = r.entries.find((e) => e.joker);
+    const nextBtn = h('button', { class: 'btn btn-gold btn-next', onclick: () => { sfx.tap(); nextBtn.disabled = true; nextBtn.textContent = t('waiting'); sendAct({ type: 'next' }); } }, t('next'));
     return h('div', { class: 'reveal' },
       h('div', { class: 'rv-head' },
-        h('div', { class: 'rv-who', text: `${nameOf(r.chooser)} picked` }),
+        h('div', { class: 'rv-who', text: t('picked', nameOf(r.chooser)) }),
         h('div', { class: 'rv-stat', text: statTitle }),
-        r.lowest ? h('div', { class: 'rv-flag', text: 'SEXTOU! LOWEST WINS' }) : null),
+        r.lowest ? h('div', { class: 'rv-flag', text: t('lowestWins') }) : null),
       cards,
-      joker ? h('div', { class: 'rv-joker', text: `The Joker flipped a coin: ${joker.coin === 'heads' ? 'HEADS, the Joker wins!' : 'TAILS, the Joker loses!'}` }) : null,
+      jokerEntry ? h('div', { class: 'rv-joker', text: jokerEntry.coin === 'heads' ? t('jokerHeads') : t('jokerTails') }) : null,
       h('div', { class: 'rv-result' + (r.draw ? ' draw' : r.winners[0] === profile.id ? ' mine' : '') }, result,
-        !r.draw && r.fromPot ? h('small', { text: ` (with ${r.fromPot} from the middle)` }) : null),
-      h('div', { class: 'rv-foot' }, nextBtn, h('div', { class: 'timer' }, h('div', { class: 'timer-fill' }))));
+        !r.draw && r.fromPot ? h('small', { text: t('withPot', r.fromPot) }) : null),
+      h('div', { class: 'rv-foot' }, nextBtn, h('div', { class: 'timer' }, h('div', { class: 'timer-fill' })),
+        h('div', { class: 'rv-tip', text: t('tapCard') })));
   });
-  if (fresh) {
+  if (fresh && !quiet) {
     sfx.flip();
     setTimeout(() => {
       if (r.entries.some((e) => e.joker)) sfx.coin();
@@ -739,7 +803,7 @@ function renderReveal(v) {
   if (btnNext && v.ready.includes(profile.id)) {
     btnNext.disabled = true;
     const waitingFor = v.players.filter((p) => !p.bot && p.connected && !p.out && !v.ready.includes(p.id)).length;
-    btnNext.textContent = waitingFor ? `Waiting for ${waitingFor} more…` : 'Waiting…';
+    btnNext.textContent = waitingFor ? t('waitingFor', waitingFor) : t('waiting');
   }
 }
 
@@ -755,67 +819,71 @@ function renderMeme(v) {
   const c = E.card(m.code);
   const key = `meme-${m.code}-${owner}-${m.stage}-${v.round}`;
   const answeredRow = () => h('div', { class: 'answered' }, v.players.filter((p) => p.count > 0 && (m.kind !== 'pave' || p.id !== owner)).map((p) =>
-    h('div', { class: 'ans' + (m.answered.includes(p.id) ? ' done' : '') }, avatarImg(p.avatar), h('span', { text: p.id === profile.id ? 'You' : p.name }))));
+    h('div', { class: 'ans' + (m.answered.includes(p.id) ? ' done' : '') }, avatarImg(p.avatar), h('span', { text: p.id === profile.id ? t('you') : displayName(p) }))));
 
   const fresh = openOverlay(key, () => {
     const head = h('div', { class: 'meme-head' },
-      h('div', { class: 'meme-flag', text: 'MODO BRASIL 🇧🇷' }),
-      h('div', { class: 'meme-title', text: c.name }),
-      h('div', { class: 'meme-who', text: mine ? 'You found a meme card!' : `${ownerName} found a meme card!` }));
+      h('div', { class: 'meme-flag' }, 'MODO BRASIL ', flagImg('pt', 'flag inline')),
+      h('div', { class: 'meme-title', text: cardName(c) }),
+      h('div', { class: 'meme-who', text: mine ? t('youFoundMeme') : t('foundMeme', ownerName) }));
     const body = h('div', { class: 'meme-body' });
-    const side = h('div', { class: 'meme-card' }, cardEl(m.code, { size: 'lg' }));
+    const memeCard = cardEl(m.code, { size: 'lg', cls: 'tappable' });
+    memeCard.addEventListener('click', () => showCardStory(m.code));
+    const side = h('div', { class: 'meme-card' }, memeCard);
     const panel = h('div', { class: 'meme-panel' });
     body.append(side, panel);
 
     if (m.stage === 'intro') {
-      panel.append(h('p', { class: 'meme-action', text: c.action }),
-        mine ? btn('GO!', () => sendAct({ type: 'memeGo' }), 'btn-big btn-gold') : h('p', { class: 'meme-wait', text: 'Get ready…' }),
+      panel.append(h('p', { class: 'meme-action', text: memeAction(c) }),
+        mine ? btn(t('go'), () => sendAct({ type: 'memeGo' }), 'btn-big btn-gold') : h('p', { class: 'meme-wait', text: t('getReady') }),
         h('div', { class: 'timer' }, h('div', { class: 'timer-fill' })));
     } else if (m.stage === 'count') {
-      panel.append(h('p', { class: 'meme-action', text: 'Get ready to sing!' }), h('div', { class: 'countdown', text: '3' }));
+      panel.append(h('p', { class: 'meme-action', text: t('getReadySing') }), h('div', { class: 'countdown', text: '3' }));
     } else if (m.stage === 'go') {
       const goShown = performance.now();
       if (playing) {
         const b = h('button', { class: 'btn btn-big btn-sing', onclick: () => {
           const ms = performance.now() - goShown;
           b.disabled = true;
-          b.textContent = `You sang in ${(ms / 1000).toFixed(2)}s!`;
+          b.textContent = t('sangIn', (ms / 1000).toFixed(2));
           sfx.sing();
           sendAct({ type: 'sing', ms });
-        } }, '🎤 SING! Caneta azul, azul caneta!');
+        } }, t('sing'));
+        if (m.myAnswer != null) { b.disabled = true; b.textContent = t('sangIn', (m.myAnswer / 1000).toFixed(2)); }
         panel.append(b);
-      } else panel.append(h('p', { class: 'meme-action', text: 'Everyone is singing!' }));
-      panel.append(h('p', { class: 'small', text: 'The slowest singer gives a card!' }), answeredRow());
+      } else panel.append(h('p', { class: 'meme-action', text: t('everyoneSinging') }));
+      panel.append(h('p', { class: 'small', text: t('slowestGives') }), answeredRow());
     } else if (m.stage === 'pick') {
       if (playing) {
         const choose = (choice) => () => { sfx.pick(); panel.querySelectorAll('.cookie').forEach((b) => { b.disabled = true; }); sendAct({ type: 'cookie', choice }); };
-        panel.append(h('p', { class: 'meme-action', text: 'BISCOITO or BOLACHA? Pick one!' }),
+        panel.append(h('p', { class: 'meme-action', text: t('pickOne') }),
           h('div', { class: 'row' },
-            h('button', { class: 'btn btn-big cookie biscoito', onclick: choose('biscoito') }, '🍪 BISCOITO!'),
-            h('button', { class: 'btn btn-big cookie bolacha', onclick: choose('bolacha') }, '🍪 BOLACHA!')));
-      } else panel.append(h('p', { class: 'meme-action', text: 'Everyone is choosing…' }));
-      panel.append(h('p', { class: 'small', text: mine ? 'Everyone who picks the same as you gives you a card!' : `Pick the same as ${ownerName} and you give them a card!` }),
+            h('button', { class: 'btn btn-big cookie biscoito', disabled: m.myAnswer != null, onclick: choose('biscoito') }, '🍪 BISCOITO!'),
+            h('button', { class: 'btn btn-big cookie bolacha', disabled: m.myAnswer != null, onclick: choose('bolacha') }, '🍪 BOLACHA!')));
+      } else panel.append(h('p', { class: 'meme-action', text: t('everyoneChoosing') }));
+      panel.append(h('p', { class: 'small', text: mine ? t('sameAsYou') : t('sameAsOwner', ownerName) }),
         answeredRow(), h('div', { class: 'timer' }, h('div', { class: 'timer-fill' })));
     } else if (m.stage === 'joke') {
-      panel.append(h('div', { class: 'bubble' }, h('div', { class: 'bubble-who' }, avatarImg(v.players.find((p) => p.id === owner)?.avatar), mine ? 'Read it out loud!' : `${ownerName} says:`), h('p', { text: m.joke })));
-      if (mine) panel.append(h('p', { class: 'small', text: 'Or tell your own joke! If anyone laughs, everyone gives you a card.' }));
+      panel.append(h('div', { class: 'bubble' }, h('div', { class: 'bubble-who' }, avatarImg(v.players.find((p) => p.id === owner)?.avatar), mine ? t('readAloud') : t('says', ownerName)), h('p', { text: joke(m.joke) })));
+      if (mine) panel.append(h('p', { class: 'small', text: t('ownJoke') }));
       else if (playing) {
         const vote = (yes) => () => { yes ? sfx.badumtss() : sfx.tap(); panel.querySelectorAll('.vote').forEach((b) => { b.disabled = true; }); sendAct({ type: 'laugh', yes }); };
-        panel.append(h('p', { class: 'meme-action', text: 'Did it make you laugh?' }),
+        panel.append(h('p', { class: 'meme-action', text: t('didLaugh') }),
           h('div', { class: 'row' },
-            h('button', { class: 'btn btn-big vote btn-gold', onclick: vote(true) }, '😂 HAHA!'),
-            h('button', { class: 'btn btn-big vote btn-ghost', onclick: vote(false) }, '😐 Meh')));
+            h('button', { class: 'btn btn-big vote btn-gold', disabled: m.myAnswer != null, onclick: vote(true) }, t('haha')),
+            h('button', { class: 'btn btn-big vote btn-ghost', disabled: m.myAnswer != null, onclick: vote(false) }, t('meh'))));
       }
       panel.append(answeredRow(), h('div', { class: 'timer' }, h('div', { class: 'timer-fill' })));
     } else if (m.stage === 'result') {
       panel.append(...memeResultView(v, m));
-      const ok = h('button', { class: 'btn btn-gold btn-next', onclick: () => { sfx.tap(); ok.disabled = true; ok.textContent = 'Waiting…'; sendAct({ type: 'memeDone' }); } }, 'OK!');
+      const ok = h('button', { class: 'btn btn-gold btn-next', onclick: () => { sfx.tap(); ok.disabled = true; ok.textContent = t('waiting'); sendAct({ type: 'memeDone' }); } }, t('ok'));
+      if (v.ready.includes(profile.id)) { ok.disabled = true; ok.textContent = t('waiting'); }
       panel.append(ok, h('div', { class: 'timer' }, h('div', { class: 'timer-fill' })));
     }
     return h('div', { class: 'meme' }, head, body);
   });
 
-  if (fresh) {
+  if (fresh && !quiet) {
     if (m.stage === 'intro') sfx.meme();
     if (m.stage === 'go') sfx.go();
     if (m.stage === 'result') {
@@ -824,7 +892,7 @@ function renderMeme(v) {
       if (m.kind === 'pave' && m.result?.laughed) sfx.badumtss();
       else if (got > lost) sfx.win(); else if (lost > got) sfx.lose(); else sfx.draw();
     }
-  } else {
+  } else if (!fresh) {
     // only the "who has answered" chips change
     const old = G.overlay.querySelector('.answered');
     if (old) old.replaceWith(answeredRow());
@@ -836,26 +904,28 @@ function memeResultView(v, m) {
   const out = [];
   const gives = r.gives || [];
   const line = (g) => h('div', { class: 'give' },
-    h('span', { text: g.from === profile.id ? 'You' : nameOf(g.from) }), ' ➜ ',
-    h('span', { text: g.to === 'pot' ? 'the middle' : g.to === profile.id ? 'you' : nameOf(g.to) }), ' 🃏');
+    h('span', { text: g.from === profile.id ? t('you') : nameOf(g.from) }), ' ➜ ',
+    h('span', { text: g.to === 'pot' ? t('theMiddle') : g.to === profile.id ? t('youLower') : nameOf(g.to) }), ' 🃏');
+  const ownerIsMe = m.owner === profile.id;
   const owner = nameOf(m.owner);
   if (m.kind === 'caneta') {
     const times = Object.entries(r.times || {}).sort((a, b) => a[1] - b[1]);
     const slowOwner = (r.losers || []).includes(m.owner);
-    out.push(h('p', { class: 'meme-action', text: gives.length ? 'The slowest singer gives a card!'
-      : slowOwner ? `${owner === 'You' ? 'You were' : owner + ' was'} the slowest, so nobody gives a card!` : 'Nobody had a card to spare!' }));
+    out.push(h('p', { class: 'meme-action', text: gives.length ? t('slowestGives')
+      : slowOwner ? (ownerIsMe ? t('youSlowest') : t('ownerSlowest', owner)) : t('noSpare') }));
     out.push(h('div', { class: 'times' }, times.map(([id, ms]) => h('div', { class: 'time' }, h('span', { text: nameOf(id) }), h('b', { text: (ms / 1000).toFixed(2) + 's' })))));
   } else if (m.kind === 'cookie') {
     out.push(h('div', { class: 'picks' }, Object.entries(r.picks || {}).map(([id, p]) => h('div', { class: 'pick ' + p }, h('span', { text: nameOf(id) }), h('b', { text: p.toUpperCase() })))));
-    out.push(h('p', { class: 'meme-action', text: gives.length ? `They said the same as ${owner === 'You' ? 'you' : owner}!` : 'Nobody matched!' }));
+    out.push(h('p', { class: 'meme-action', text: gives.length ? (ownerIsMe ? t('sameAsYouResult') : t('sameAsOwnerResult', owner)) : t('nobodyMatched') }));
   } else if (m.kind === 'pave') {
-    out.push(h('p', { class: 'meme-action', text: r.laughed ? `Somebody laughed! Everyone gives ${owner === 'You' ? 'you' : owner} a card!` : `Nobody laughed… ${owner} ${owner === 'You' ? 'give' : 'gives'} everyone a card!` }));
+    const text = r.laughed ? (ownerIsMe ? t('laughedYou') : t('laughedOwner', owner)) : (ownerIsMe ? t('noLaughYou') : t('noLaughOwner', owner));
+    out.push(h('p', { class: 'meme-action', text }));
   } else if (m.kind === 'forninho') {
-    out.push(h('p', { class: 'meme-action', text: `Eita! The oven fell! Everyone put a card in the middle. The next winner takes all ${r.pot ?? ''}!` }));
+    out.push(h('p', { class: 'meme-action', text: t('ovenFell', r.pot ?? '') }));
   } else if (m.kind === 'sextou') {
-    out.push(h('p', { class: 'meme-action', text: 'SEXTOU! It’s Friday! In the next round the LOWEST number wins!' }));
+    out.push(h('p', { class: 'meme-action', text: t('sextouResult') }));
   } else if (m.kind === 'calc') {
-    out.push(h('p', { class: 'meme-action', text: 'Confusion! In the next round add up all three stats. The highest total wins!' }));
+    out.push(h('p', { class: 'meme-action', text: t('calcResult') }));
   }
   if (gives.length && m.kind !== 'forninho') out.push(h('div', { class: 'gives' }, gives.map(line)));
   return out;
@@ -868,26 +938,26 @@ function renderOver(v) {
   const fresh = openOverlay('over', () => {
     const iWon = o.winners.includes(profile.id);
     let title;
-    if (o.winners.length === 1) title = iWon ? 'YOU WIN!' : `${nameOf(o.winners[0]).toUpperCase()} WINS!`;
-    else title = iWon ? 'YOU WIN (TIED)!' : "IT'S A TIE!";
-    const why = { all: 'Won every single card!', rounds: `Most cards after ${v.maxRounds} rounds`, draw: 'Everybody ran out at the same time!' }[o.reason];
+    if (o.winners.length === 1) title = iWon ? t('youWin') : t('wins', nameOf(o.winners[0]));
+    else title = iWon ? t('youWinTied') : t('tie');
+    const why = { all: t('whyAll'), rounds: t('whyRounds', v.maxRounds), draw: t('whyDraw') }[o.reason];
     const rank = h('div', { class: 'ranking' }, o.ranking.map((r, i) => {
       const p = v.players.find((x) => x.id === r.id);
       return h('div', { class: 'rank' + (o.winners.includes(r.id) ? ' win' : '') + (r.id === profile.id ? ' me' : '') },
-        h('b', { text: o.winners.includes(r.id) ? '🏆' : String(i + 1) }), avatarImg(p?.avatar), h('span', { text: r.id === profile.id ? 'You' : p?.name }),
-        h('em', { text: `${r.count} card${r.count === 1 ? '' : 's'}` }));
+        h('b', { text: o.winners.includes(r.id) ? '🏆' : String(i + 1) }), avatarImg(p?.avatar), h('span', { text: r.id === profile.id ? t('you') : displayName(p) }),
+        h('em', { text: t('cardCount', r.count) }));
     }));
     const winnerAvatar = v.players.find((p) => p.id === o.winners[0])?.avatar;
     const actions = S.mode === 'client'
-      ? h('div', { class: 'menu' }, h('div', { class: 'waiting-host' }, 'Waiting for the host…'), btn('Leave', () => leaveRoom(false), 'btn-ghost'))
-      : h('div', { class: 'menu' }, btn('Play again', playAgain, 'btn-big btn-gold'), btn('Menu', () => leaveRoom(false), 'btn-ghost'));
+      ? h('div', { class: 'menu' }, h('div', { class: 'waiting-host' }, t('waitingHost')), btn(t('leave'), () => leaveRoom(false), 'btn-ghost'))
+      : h('div', { class: 'menu' }, btn(t('playAgain'), playAgain, 'btn-big btn-gold'), btn(t('menu'), () => leaveRoom(false), 'btn-ghost'));
     return h('div', { class: 'over' },
       winnerAvatar ? avatarImg(winnerAvatar, 'avatar huge') : null,
       h('h2', { class: 'over-title', text: title }),
       h('p', { class: 'over-why', text: why }),
       rank, actions);
   });
-  if (fresh) {
+  if (fresh && !quiet) {
     sfx.fanfare();
     confetti();
   }
@@ -909,10 +979,10 @@ function frame() {
   if (v && G && S.screen === 'game') {
     const left = v.deadlineIn == null ? null : Math.max(0, v.deadlineIn - (performance.now() - S.viewAt));
     const total = timerTotal(v);
-    document.querySelectorAll('.game .timer').forEach((t) => {
-      const show = left != null && total;
-      t.classList.toggle('on', !!show);
-      if (show) t.firstChild.style.width = Math.min(100, (left / total) * 100) + '%';
+    document.querySelectorAll('.game .timer').forEach((tm) => {
+      const on = left != null && total;
+      tm.classList.toggle('on', !!on);
+      if (on) tm.firstChild.style.width = Math.min(100, (left / total) * 100) + '%';
     });
     const cd = document.querySelector('.countdown');
     if (cd && left != null) {
@@ -924,7 +994,7 @@ function frame() {
 }
 
 function timerTotal(v) {
-  const T = E.TIMING;
+  const T = E.timing(v.settings);
   if (v.phase === 'choose') return v.settings.online ? T.chooseOnline : null;
   if (v.phase === 'reveal') return T.reveal;
   if (v.phase === 'meme') return { intro: T.memeIntro, count: T.canetaCount, go: T.canetaGo, pick: T.cookiePick, joke: T.joke, result: T.memeResult }[v.meme?.stage];
@@ -933,51 +1003,44 @@ function timerTotal(v) {
 
 // ---------- CARD COLLECTION ----------
 
-function collectionScreen() {
+function collectionScreen(start = 'A') {
   const groups = [...Object.keys(SERIES).filter((k) => k.length === 1 && k >= 'A' && k <= 'H'), 'X'];
   const tabs = h('div', { class: 'tabs' });
   const grid = h('div', { class: 'grid' });
+  let current = groups.includes(start) ? start : 'A';
   const showGroup = (g) => {
-    tabs.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.g === g));
+    current = g;
+    tabs.querySelectorAll('.tab').forEach((tb) => tb.classList.toggle('on', tb.dataset.g === g));
     const cards = g === 'X' ? DATA.cards.filter((c) => c.kind !== 'hero') : HEROES.filter((c) => c.series === g);
-    grid.replaceChildren(...cards.map((c) => h('button', { class: 'grid-card', 'aria-label': c.name, onclick: () => {
-      sfx.flip();
-      const close = modal(h('div', { class: 'zoom', onclick: () => close() }, cardEl(c.code, { size: 'lg' })), { cls: 'zoom-back' });
-    } }, cardEl(c.code, { size: 'sm' }))));
+    grid.replaceChildren(...cards.map((c) => h('button', { class: 'grid-card', 'aria-label': cardName(c), onclick: () => showCardStory(c.code) },
+      cardEl(c.code, { size: 'sm' }))));
   };
   for (const g of groups) {
-    const s = g === 'X' ? { name: 'SPECIAL', base: '#C2185B' } : SERIES[g];
-    tabs.append(h('button', { class: 'tab', 'data-g': g, style: { '--c': s.base }, onclick: () => { sfx.tap(); showGroup(g); } }, s.name));
+    const s = g === 'X' ? { name: t('special'), base: '#C2185B' } : SERIES[g];
+    tabs.append(h('button', { class: 'tab', 'data-g': g, style: { '--c': s.base }, onclick: () => { sfx.tap(); showGroup(g); } }, g === 'X' ? s.name : seriesName(s)));
   }
   show(h('div', { class: 'screen collection' },
-    h('div', { class: 'top-bar' }, btn('◀ Back', homeScreen, 'btn-small btn-ghost'), muteButton()),
-    h('h2', { class: 'title', text: `All the cards (${DATA.cards.length})` }),
-    tabs, grid), 'collection');
-  showGroup('A');
+    h('div', { class: 'top-bar' }, btn(t('back'), homeScreen, 'btn-small btn-ghost'), topIcons()),
+    h('h2', { class: 'title', text: t('allCards', DATA.cards.length) }),
+    h('p', { class: 'hint', text: t('tapCard') }),
+    tabs, grid), 'collection', () => collectionScreen(current));
+  showGroup(current);
 }
 
 // ---------- HOW TO PLAY ----------
 
 function rulesScreen() {
-  const zoom = (code) => () => { const close = modal(h('div', { class: 'zoom', onclick: () => close() }, cardEl(code)), { cls: 'zoom-back' }); };
+  const zoom = (code) => () => showCardStory(code);
   show(h('div', { class: 'screen rules' },
-    h('div', { class: 'top-bar' }, btn('◀ Back', homeScreen, 'btn-small btn-ghost'), muteButton()),
-    h('h2', { class: 'title', text: 'How to play' }),
+    h('div', { class: 'top-bar' }, btn(t('back'), homeScreen, 'btn-small btn-ghost'), topIcons()),
+    h('h2', { class: 'title', text: t('howToPlay') }),
     h('div', { class: 'rules-cards' },
       h('button', { class: 'grid-card', onclick: zoom('rules') }, cardEl('rules', { size: 'lg' })),
       h('button', { class: 'grid-card', onclick: zoom('rules2') }, cardEl('rules2', { size: 'lg' }))),
     h('div', { class: 'panel rules-text' },
-      h('h3', { text: 'Playing online' }),
-      h('ul', {},
-        h('li', { text: 'One person taps “Create a room” and sends the 4-letter code to friends. Up to 6 players.' }),
-        h('li', { text: 'No friends online? Add computer players. They are characters from the cards!' }),
-        h('li', { text: 'When it is your turn, tap STRENGTH, WATE or SMART on your card.' }),
-        h('li', { text: 'Quick game: after 15 rounds, whoever has the most cards wins. Epic game: play until someone has every card.' }),
-        h('li', { text: 'Modo Brasil: when a green meme card turns up, everybody plays its mini-game on screen: sing, pick biscoito or bolacha, laugh at a joke…' }),
-        h('li', { text: 'A meme card never takes your very last card.' }),
-        h('li', { text: 'If someone leaves, the computer plays for them until they come back.' }),
-        h('li', { text: 'The person who made the room should keep the game open on screen, because their device runs the game.' })))
-  ), 'rules');
+      h('h3', { text: t('playingOnline') }),
+      h('ul', {}, t('rules').map((line) => h('li', { text: line }))))
+  ), 'rules', rulesScreen);
 }
 
 // ---------- start ----------
@@ -991,9 +1054,9 @@ const roomParam = cleanCode(new URLSearchParams(location.search).get('room') || 
 if (roomParam.length === 4) {
   history.replaceState(null, '', location.pathname + location.search.replace(/([?&])room=[^&]*&?/, '$1').replace(/[?&]$/, ''));
   if (profile.name) friendsScreen(roomParam);
-  else { homeScreen(); toast('Type your name, then tap “Play with friends”', 4000); S.pendingRoom = roomParam; }
+  else { homeScreen(); toast(getLang() === 'pt' ? 'Escreva seu nome e toque em “Jogar com amigos”' : 'Type your name, then tap “Play with friends”', 4000); S.pendingRoom = roomParam; }
 } else homeScreen();
 requestAnimationFrame(frame);
 
 // for automated tests
-window.__statAttack = { S, E, profile, sync };
+window.__statAttack = { S, E, profile, sync, setLang, redrawAll };

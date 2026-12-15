@@ -94,6 +94,13 @@ p { margin: 0; line-height: 1.35; }
 .btn-ghost:active:not(:disabled) { box-shadow: inset 0 0 0 2px var(--line); }
 .icon-btn { background: rgba(255, 255, 255, 0.1); border: 0; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; display: grid; place-items: center; flex: none; }
 .icon-btn.small { width: 34px; height: 34px; font-size: 15px; margin-left: auto; }
+.top-icons { display: flex; gap: 8px; align-items: center; flex: none; }
+.flag { width: 26px; height: 18px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45); display: block; }
+.flag.big { width: 42px; height: 28px; border-radius: 4px; }
+.flag.inline { display: inline-block; width: 21px; height: 15px; border-radius: 2px; vertical-align: -2px; }
+.lang-list { display: flex; flex-direction: column; gap: 12px; }
+.lang-opt { display: flex; align-items: center; gap: 14px; font-size: 21px; padding: 14px 18px; }
+.lang-opt.on { background: linear-gradient(#FFE680, var(--gold) 40%, var(--gold2)); color: #3a2200; box-shadow: 0 5px 0 #9a5d00; }
 
 /* ---------- home ---------- */
 .home { align-items: center; justify-content: center; text-align: center; position: relative; }
@@ -173,6 +180,8 @@ p { margin: 0; line-height: 1.35; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 3px rgba(255, 216, 77, 0.25); } }
 .card.deal { animation: deal 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes deal { from { transform: translateY(-40px) rotate(-8deg) scale(0.85); opacity: 0; } }
+.card.tappable { cursor: pointer; }
+.story-dot { position: absolute; top: -10px; right: -10px; width: 36px; height: 36px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-size: 18px; box-shadow: 0 3px 0 #9a5d00, 0 4px 12px rgba(0, 0, 0, 0.4); pointer-events: none; }
 .card.my-turn { box-shadow: 0 0 0 4px var(--gold), 0 0 40px rgba(255, 216, 77, 0.55), 0 10px 28px rgba(0, 0, 0, 0.55); }
 
 /* ---------- game ---------- */
@@ -211,6 +220,7 @@ p { margin: 0; line-height: 1.35; }
 .stat-btn { border: 0; border-radius: 16px; padding: 10px 4px 8px; background: var(--c, #444); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4); transition: transform 0.08s, filter 0.2s; }
 .stat-btn .stat-name { font-family: 'Luckiest'; font-size: clamp(13px, 3.6vw, 17px); letter-spacing: 0.5px; }
 .stat-btn .stat-val { font-family: 'Luckiest'; font-size: clamp(22px, 6vw, 30px); line-height: 1; }
+.stat-btn.long .stat-name { font-size: clamp(10px, 2.9vw, 14px); letter-spacing: 0; }
 .stat-btn:disabled { filter: saturate(0.35) brightness(0.65); cursor: default; }
 .stat-btns.my-turn .stat-btn { animation: pulse-btn 1.1s ease-in-out infinite; }
 .stat-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
@@ -279,6 +289,7 @@ p { margin: 0; line-height: 1.35; }
 .rv-result.draw { color: #7CC6FF; }
 .rv-result small { display: block; font-family: 'Lilita'; font-size: 16px; color: var(--muted); }
 .rv-foot { display: flex; flex-direction: column; gap: 8px; width: min(360px, 100%); }
+.rv-tip { text-align: center; color: var(--muted); font-size: 13px; }
 
 /* memes */
 .meme { display: flex; flex-direction: column; gap: 12px; }
@@ -344,8 +355,21 @@ p { margin: 0; line-height: 1.35; }
 .modal-back.wide .modal { width: min(720px, 100%); }
 .modal h2 { color: var(--gold); text-align: center; }
 .modal-text { font-size: 21px; text-align: center; }
-.zoom-back .modal { background: none; border: 0; box-shadow: none; width: auto; padding: 0; }
+.modal-back.zoom-back { display: flex; overflow-y: auto; }
+.zoom-back .modal { background: none; border: 0; box-shadow: none; width: auto; padding: 0; margin: auto; }
 .zoom .card { width: min(440px, 88vw, calc(88dvh * 0.716)); }
+.zoom.story { display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; }
+.zoom.story .card { width: min(320px, 70vw, calc(52dvh * 0.716)); }
+.story-box { width: min(440px, 92vw); background: linear-gradient(#232c5e, #161c3c); border: 3px solid var(--c); border-radius: 18px; padding: 12px 16px 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); animation: fadein 0.3s; }
+.story-name { font-family: 'Luckiest'; font-size: 24px; color: var(--gold); line-height: 1.1; }
+.story-series { font-size: 13px; color: var(--muted); letter-spacing: 0.5px; margin-top: 2px; }
+.story-text { font-size: 18px; line-height: 1.4; margin-top: 8px; }
+.story-close { font-size: 13px; color: var(--muted); text-align: center; margin-top: 8px; }
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+  .zoom.story { flex-direction: row; gap: 22px; }
+  .zoom.story .card { width: min(380px, calc(80dvh * 0.716)); }
+  .story-box { width: 360px; }
+}
 .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translate(-50%, 30px); opacity: 0; background: #fff; color: var(--ink); padding: 12px 18px; border-radius: 14px; font-size: 18px; z-index: 60; transition: all 0.3s; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); max-width: 90vw; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .reconnect { position: fixed; top: calc(8px + var(--safe-t)); left: 50%; transform: translateX(-50%); background: var(--pink); color: #fff; padding: 8px 16px; border-radius: 999px; z-index: 70; font-size: 16px; animation: pulse-btn 1s infinite; }

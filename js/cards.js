@@ -3,6 +3,7 @@ export const DATA = {
  "series": {
   "A": {
    "name": "NOT SO FANTASTIC 4",
+   "name_pt": "QUARTETO NADA FANTÁSTICO",
    "icon": "bolt",
    "base": "#D62839",
    "light": "#FF7A7A",
@@ -10,6 +11,7 @@ export const DATA = {
   },
   "B": {
    "name": "KITCHEN CHAOS",
+   "name_pt": "CAOS NA COZINHA",
    "icon": "fork",
    "base": "#F07F13",
    "light": "#FFC163",
@@ -17,6 +19,7 @@ export const DATA = {
   },
   "C": {
    "name": "HOME SWEET HOME",
+   "name_pt": "LAR, DOCE LAR",
    "icon": "house",
    "base": "#1F7AE0",
    "light": "#7CC6FF",
@@ -24,6 +27,7 @@ export const DATA = {
   },
   "D": {
    "name": "SPACE CADETS",
+   "name_pt": "CADETES ESPACIAIS",
    "icon": "planet",
    "base": "#7B2CBF",
    "light": "#D29BFF",
@@ -31,6 +35,7 @@ export const DATA = {
   },
   "E": {
    "name": "MEME TEAM",
+   "name_pt": "TIME DOS MEMES",
    "icon": "hash",
    "base": "#1FAF5A",
    "light": "#8FF5AE",
@@ -38,6 +43,7 @@ export const DATA = {
   },
   "F": {
    "name": "DEEP SEA SQUAD",
+   "name_pt": "TURMA DO FUNDO DO MAR",
    "icon": "fish",
    "base": "#009C8E",
    "light": "#73F2E2",
@@ -45,6 +51,7 @@ export const DATA = {
   },
   "G": {
    "name": "WILD BEASTS",
+   "name_pt": "FERAS SELVAGENS",
    "icon": "paw",
    "base": "#8B5A2B",
    "light": "#E2AE70",
@@ -52,6 +59,7 @@ export const DATA = {
   },
   "H": {
    "name": "TOUGH CREW",
+   "name_pt": "TURMA DA PESADA",
    "icon": "burst",
    "base": "#4F5D75",
    "light": "#B4C0D3",
@@ -59,6 +67,7 @@ export const DATA = {
   },
   "J": {
    "name": "WILD CARD",
+   "name_pt": "CARTA CORINGA",
    "icon": "star",
    "base": "#C2185B",
    "light": "#FF9DE2",
@@ -66,6 +75,7 @@ export const DATA = {
   },
   "M": {
    "name": "MODO BRASIL",
+   "name_pt": "MODO BRASIL",
    "icon": "star",
    "base": "#009C3B",
    "light": "#FFDF00",
@@ -76,6 +86,7 @@ export const DATA = {
   {
    "code": "A1",
    "name": "Electric Guy",
+   "name_pt": "Cara Elétrico",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -89,6 +100,7 @@ export const DATA = {
   {
    "code": "A2",
    "name": "Fire Guy",
+   "name_pt": "Cara de Fogo",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -102,6 +114,7 @@ export const DATA = {
   {
    "code": "A3",
    "name": "Spider Guy",
+   "name_pt": "Cara Aranha",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -115,6 +128,7 @@ export const DATA = {
   {
    "code": "A4",
    "name": "Love Guy",
+   "name_pt": "Cara Apaixonado",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -128,6 +142,7 @@ export const DATA = {
   {
    "code": "A5",
    "name": "Eye Ball Guy",
+   "name_pt": "Cara Olhão",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -141,6 +156,7 @@ export const DATA = {
   {
    "code": "A6",
    "name": "Slim Guy",
+   "name_pt": "Cara Magrelo",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -154,6 +170,7 @@ export const DATA = {
   {
    "code": "B1",
    "name": "Fork",
+   "name_pt": "Garfo",
    "series": "B",
    "kind": "hero",
    "legendary": false,
@@ -167,6 +184,7 @@ export const DATA = {
   {
    "code": "B2",
    "name": "Knife",
+   "name_pt": "Faca",
    "series": "B",
    "kind": "hero",
    "legendary": false,
@@ -180,6 +198,7 @@ export const DATA = {
   {
    "code": "B3",
    "name": "Spooners",
+   "name_pt": "Colherinhas",
    "series": "B",
    "kind": "hero",
    "legendary": false,
@@ -193,6 +212,7 @@ export const DATA = {
   {
    "code": "B4",
    "name": "Sandwich",
+   "name_pt": "Sanduíche",
    "series": "B",
    "kind": "hero",
    "legendary": true,
@@ -206,6 +226,7 @@ export const DATA = {
   {
    "code": "B5",
    "name": "Tim Cheese",
+   "name_pt": "Tim Queijo",
    "series": "B",
    "kind": "hero",
    "legendary": false,
@@ -219,6 +240,7 @@ export const DATA = {
   {
    "code": "B6",
    "name": "Mr Grapes",
+   "name_pt": "Sr. Uvas",
    "series": "B",
    "kind": "hero",
    "legendary": false,
@@ -232,6 +254,7 @@ export const DATA = {
   {
    "code": "C1",
    "name": "Mummy",
+   "name_pt": "Mamãe",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -245,6 +268,7 @@ export const DATA = {
   {
    "code": "C2",
    "name": "The TV",
+   "name_pt": "A TV",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -258,6 +282,7 @@ export const DATA = {
   {
    "code": "C3",
    "name": "The Toilet",
+   "name_pt": "A Privada",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -271,6 +296,7 @@ export const DATA = {
   {
    "code": "C4",
    "name": "The Controller",
+   "name_pt": "O Controle",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -284,6 +310,7 @@ export const DATA = {
   {
    "code": "C5",
    "name": "Elf on the Shelf",
+   "name_pt": "Elfo na Prateleira",
    "series": "C",
    "kind": "hero",
    "legendary": true,
@@ -297,6 +324,7 @@ export const DATA = {
   {
    "code": "D1",
    "name": "Speck of Dirt",
+   "name_pt": "Grão de Sujeira",
    "series": "D",
    "kind": "hero",
    "legendary": true,
@@ -310,6 +338,7 @@ export const DATA = {
   {
    "code": "D2",
    "name": "The Mars",
+   "name_pt": "O Marte",
    "series": "D",
    "kind": "hero",
    "legendary": false,
@@ -323,6 +352,7 @@ export const DATA = {
   {
    "code": "D3",
    "name": "Saturn",
+   "name_pt": "Saturno",
    "series": "D",
    "kind": "hero",
    "legendary": true,
@@ -336,6 +366,7 @@ export const DATA = {
   {
    "code": "D4",
    "name": "The Gem",
+   "name_pt": "A Joia",
    "series": "D",
    "kind": "hero",
    "legendary": false,
@@ -349,6 +380,7 @@ export const DATA = {
   {
    "code": "E1",
    "name": "61 61",
+   "name_pt": "61 61",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -362,6 +394,7 @@ export const DATA = {
   {
    "code": "E2",
    "name": "67 67",
+   "name_pt": "67 67",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -375,6 +408,7 @@ export const DATA = {
   {
    "code": "E3",
    "name": "Mr 41",
+   "name_pt": "Sr. 41",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -388,6 +422,7 @@ export const DATA = {
   {
    "code": "E4",
    "name": "John Pork",
+   "name_pt": "John Pork",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -401,6 +436,7 @@ export const DATA = {
   {
    "code": "F1",
    "name": "Beluga Beluga",
+   "name_pt": "Beluga Beluga",
    "series": "F",
    "kind": "hero",
    "legendary": false,
@@ -414,6 +450,7 @@ export const DATA = {
   {
    "code": "F2",
    "name": "Octopus",
+   "name_pt": "Polvo",
    "series": "F",
    "kind": "hero",
    "legendary": false,
@@ -427,6 +464,7 @@ export const DATA = {
   {
    "code": "F3",
    "name": "Dondonzo",
+   "name_pt": "Dondonzo",
    "series": "F",
    "kind": "hero",
    "legendary": false,
@@ -440,6 +478,7 @@ export const DATA = {
   {
    "code": "F4",
    "name": "Goomy",
+   "name_pt": "Goomy",
    "series": "F",
    "kind": "hero",
    "legendary": false,
@@ -453,6 +492,7 @@ export const DATA = {
   {
    "code": "G1",
    "name": "Dragon",
+   "name_pt": "Dragão",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -466,6 +506,7 @@ export const DATA = {
   {
    "code": "G2",
    "name": "Gouhy",
+   "name_pt": "Gouhy",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -479,6 +520,7 @@ export const DATA = {
   {
    "code": "G3",
    "name": "Salazile",
+   "name_pt": "Salazile",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -492,6 +534,7 @@ export const DATA = {
   {
    "code": "G4",
    "name": "Chikon",
+   "name_pt": "Chikon",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -505,6 +548,7 @@ export const DATA = {
   {
    "code": "G5",
    "name": "Bumbunbee",
+   "name_pt": "Bumbunbee",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -518,6 +562,7 @@ export const DATA = {
   {
    "code": "G6",
    "name": "Crazy Bunnz",
+   "name_pt": "Coelho Maluco",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -531,6 +576,7 @@ export const DATA = {
   {
    "code": "H1",
    "name": "The Fist",
+   "name_pt": "O Punho",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -544,6 +590,7 @@ export const DATA = {
   {
    "code": "H2",
    "name": "The Hand",
+   "name_pt": "A Mão",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -557,6 +604,7 @@ export const DATA = {
   {
    "code": "H3",
    "name": "Sumo Wrestler",
+   "name_pt": "Lutador de Sumô",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -570,6 +618,7 @@ export const DATA = {
   {
    "code": "H4",
    "name": "Rock Destroyer",
+   "name_pt": "Destruidor de Pedras",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -583,6 +632,7 @@ export const DATA = {
   {
    "code": "H5",
    "name": "The Skeleton Crew",
+   "name_pt": "A Turma dos Esqueletos",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -596,6 +646,7 @@ export const DATA = {
   {
    "code": "H6",
    "name": "Child Crook",
+   "name_pt": "Ladrãozinho",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -609,6 +660,7 @@ export const DATA = {
   {
    "code": "A7",
    "name": "Invisible Guy",
+   "name_pt": "Cara Invisível",
    "series": "A",
    "kind": "hero",
    "legendary": false,
@@ -622,6 +674,7 @@ export const DATA = {
   {
    "code": "B7",
    "name": "Toasty McToastface",
+   "name_pt": "Torradinho McTorrada",
    "series": "B",
    "kind": "hero",
    "legendary": false,
@@ -635,6 +688,7 @@ export const DATA = {
   {
    "code": "C6",
    "name": "Daddy",
+   "name_pt": "Papai",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -648,6 +702,7 @@ export const DATA = {
   {
    "code": "C7",
    "name": "The Sister",
+   "name_pt": "A Irmã",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -661,6 +716,7 @@ export const DATA = {
   {
    "code": "D5",
    "name": "The Alien Who Got Lost",
+   "name_pt": "O ET Que Se Perdeu",
    "series": "D",
    "kind": "hero",
    "legendary": false,
@@ -674,6 +730,7 @@ export const DATA = {
   {
    "code": "D6",
    "name": "Black Hole Hoover",
+   "name_pt": "Aspirador Buraco Negro",
    "series": "D",
    "kind": "hero",
    "legendary": false,
@@ -687,6 +744,7 @@ export const DATA = {
   {
    "code": "D7",
    "name": "Astro-Nan",
+   "name_pt": "Astro-Vovó",
    "series": "D",
    "kind": "hero",
    "legendary": false,
@@ -700,6 +758,7 @@ export const DATA = {
   {
    "code": "E5",
    "name": "Vira-Lata Caramelo",
+   "name_pt": "Vira-Lata Caramelo",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -713,6 +772,7 @@ export const DATA = {
   {
    "code": "E6",
    "name": "Calma Calabreso",
+   "name_pt": "Calma Calabreso",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -726,6 +786,7 @@ export const DATA = {
   {
    "code": "E7",
    "name": "Tia do Zap",
+   "name_pt": "Tia do Zap",
    "series": "E",
    "kind": "hero",
    "legendary": false,
@@ -739,6 +800,7 @@ export const DATA = {
   {
    "code": "E8",
    "name": "Mr 0",
+   "name_pt": "Sr. 0",
    "series": "E",
    "kind": "hero",
    "legendary": true,
@@ -752,6 +814,7 @@ export const DATA = {
   {
    "code": "F5",
    "name": "Sir Sponge-a-lot",
+   "name_pt": "Sir Esponjão",
    "series": "F",
    "kind": "hero",
    "legendary": false,
@@ -765,6 +828,7 @@ export const DATA = {
   {
    "code": "F6",
    "name": "Grandpa Turtle",
+   "name_pt": "Vovô Tartaruga",
    "series": "F",
    "kind": "hero",
    "legendary": false,
@@ -778,6 +842,7 @@ export const DATA = {
   {
    "code": "G7",
    "name": "Capybara King",
+   "name_pt": "Rei Capivara",
    "series": "G",
    "kind": "hero",
    "legendary": false,
@@ -791,6 +856,7 @@ export const DATA = {
   {
    "code": "H7",
    "name": "The Foot",
+   "name_pt": "O Pé",
    "series": "H",
    "kind": "hero",
    "legendary": false,
@@ -804,6 +870,7 @@ export const DATA = {
   {
    "code": "C8",
    "name": "The Sink",
+   "name_pt": "A Pia",
    "series": "C",
    "kind": "hero",
    "legendary": false,
@@ -817,6 +884,7 @@ export const DATA = {
   {
    "code": "C9",
    "name": "The Shower",
+   "name_pt": "O Chuveiro",
    "series": "C",
    "kind": "hero",
    "legendary": true,
@@ -830,6 +898,7 @@ export const DATA = {
   {
    "code": "J",
    "name": "Joker",
+   "name_pt": "Coringa",
    "series": "J",
    "kind": "joker",
    "legendary": false,
@@ -842,50 +911,62 @@ export const DATA = {
   {
    "code": "M1",
    "name": "Caneta Azul",
+   "name_pt": "Caneta Azul",
    "series": "M",
    "kind": "meme",
    "legendary": false,
-   "action": "Everyone sings “Caneta azul, azul caneta!” The last person to start singing gives you their top card."
+   "action": "Everyone sings “Caneta azul, azul caneta!” The last person to start singing gives you their top card.",
+   "action_pt": "Todo mundo canta “Caneta azul, azul caneta!” Quem começar a cantar por último te dá a carta de cima."
   },
   {
    "code": "M2",
    "name": "Biscoito ou Bolacha?",
+   "name_pt": "Biscoito ou Bolacha?",
    "series": "M",
    "kind": "meme",
    "legendary": false,
-   "action": "On 3, everyone shouts BISCOITO! or BOLACHA! Everyone who shouted the same as you gives you their top card."
+   "action": "On 3, everyone shouts BISCOITO! or BOLACHA! Everyone who shouted the same as you gives you their top card.",
+   "action_pt": "No 3, todo mundo grita BISCOITO! ou BOLACHA! Quem gritar igual a você te dá a carta de cima."
   },
   {
    "code": "M3",
    "name": "O Forninho Caiu",
+   "name_pt": "O Forninho Caiu",
    "series": "M",
    "kind": "meme",
    "legendary": false,
-   "action": "Eita! Everyone puts their top card in the middle. The winner of the next round takes them all."
+   "action": "Eita! Everyone puts their top card in the middle. The winner of the next round takes them all.",
+   "action_pt": "Eita! Todo mundo põe a carta de cima no meio. Quem ganhar a próxima rodada leva tudo."
   },
   {
    "code": "M4",
    "name": "Tio do Pavê",
+   "name_pt": "Tio do Pavê",
    "series": "M",
    "kind": "meme",
    "legendary": false,
-   "action": "Tell a joke! If anyone laughs, everyone gives you their top card. If nobody laughs, give each player one of yours."
+   "action": "Tell a joke! If anyone laughs, everyone gives you their top card. If nobody laughs, give each player one of yours.",
+   "action_pt": "Conte uma piada! Se alguém rir, todo mundo te dá a carta de cima. Se ninguém rir, dê uma das suas para cada jogador."
   },
   {
    "code": "M5",
    "name": "Sextou!",
+   "name_pt": "Sextou!",
    "series": "M",
    "kind": "meme",
    "legendary": false,
-   "action": "It’s Friday! In the next round, the LOWEST number wins."
+   "action": "It’s Friday! In the next round, the LOWEST number wins.",
+   "action_pt": "Sextou! Na próxima rodada, o MENOR número ganha."
   },
   {
    "code": "M6",
    "name": "A Calculadora Confusa",
+   "name_pt": "A Calculadora Confusa",
    "series": "M",
    "kind": "meme",
    "legendary": false,
-   "action": "Confusion! In the next round, add up all three stats. The highest total wins."
+   "action": "Confusion! In the next round, add up all three stats. The highest total wins.",
+   "action_pt": "Confusão! Na próxima rodada, some os três números. O maior total ganha."
   }
  ],
  "heroCount": 58

@@ -1,5 +1,6 @@
-// Checks a deployed copy of the game in a real browser: the page and its files load,
-// a game against the computer plays, and two browsers can meet in an online room.
+// Checks a deployed copy of the game in a real browser: the page and its files load
+// (English and Portuguese cards), the language switch and card stories work, a game
+// against the computer plays, and two browsers can meet in an online room.
 //
 //   node tests/live-check.cjs [url] [screenshot-folder]
 //
@@ -20,12 +21,12 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
 
 (async () => {
   const launch = {};
-  if (process.env.HTTPS_PROXY) launch.proxy = { server: process.env.HTTPS_PROXY };
+  if (process.env.HTTPS_PROXY) launch.proxy = { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' };
   const browser = await chromium.launch(launch);
   const problems = [];
   const failed = [];
   const open = async (name, viewport) => {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: 'en-GB' });
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`${name}: ${m.text()}`); });
     page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
@@ -70,11 +71,36 @@ const bad = (name, detail = '') => { results.push({ name, ok: false, detail }); 
     const imgs = await home.evaluate(async () => {
       const { DATA } = await import('./js/cards.js');
       const codes = DATA.cards.map((c) => c.code).concat(['back', 'rules', 'rules2']);
-      const urls = codes.flatMap((c) => [`assets/cards/lg/${c}.webp`, `assets/cards/sm/${c}.webp`]);
+      const urls = codes.flatMap((c) => ['', 'pt/'].flatMap((l) => [`assets/cards/${l}lg/${c}.webp`, `assets/cards/${l}sm/${c}.webp`]))
+        .concat(['assets/flags/gb.svg', 'assets/flags/br.svg']);
       const res = await Promise.all(urls.map((u) => fetch(u, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)));
       return { total: urls.length, missing: urls.filter((u, i) => !res[i]) };
     });
-    if (!imgs.missing.length) ok('all card images', `${imgs.total} files`); else bad('all card images', imgs.missing.slice(0, 5).join(', '));
+    if (!imgs.missing.length) ok('all card images', `${imgs.total} files, English and Portuguese`); else bad('all card images', imgs.missing.slice(0, 5).join(', '));
+
+    // the flag button switches to Portuguese and back; a card shows its story
+    await home.click('.flag-btn');
+    await home.click('.lang-opt >> nth=1');
+    await home.waitForSelector('text=Contra o computador', { timeout: 5000 });
+    const ptLang = await home.evaluate(() => document.documentElement.lang);
+    await home.click('text=Cartas');
+    await home.click('.grid-card >> nth=0');
+    await home.waitForSelector('.story-text', { timeout: 5000 });
+    const ptStory = (await home.textContent('.story-text')).trim();
+    await home.waitForTimeout(600);
+    await home.screenshot({ path: path.join(OUT, '1b-story-pt.png') });
+    await home.click('.zoom');
+    await home.click('.flag-btn');
+    await home.click('.lang-opt >> nth=0');
+    await home.waitForSelector('.screen.collection', { timeout: 5000 });
+    await home.click('.grid-card >> nth=0');
+    await home.waitForSelector('.story-text', { timeout: 5000 });
+    const enStory = (await home.textContent('.story-text')).trim();
+    await home.click('.zoom');
+    await home.goto(URL_, { waitUntil: 'networkidle', timeout: 60000 });
+    const enAgain = await home.locator('text=Play vs computer').count();
+    if (ptLang === 'pt-BR' && ptStory && enStory && ptStory !== enStory && enAgain) ok('language switch and card stories', `"${enStory.slice(0, 40)}…"`);
+    else bad('language switch and card stories', `lang ${ptLang}, pt "${ptStory.slice(0, 30)}", en "${enStory.slice(0, 30)}", english home ${enAgain}`);
 
     // 2. a game against the computer
     await home.fill('.name-input', 'Tester');

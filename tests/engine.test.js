@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, act, tick, view, player, numericStat, totalStat, bestStat, buildDeck, TIMING, isMeme } from '../js/engine.js';
+import { newGame, act, tick, view, player, numericStat, totalStat, bestStat, buildDeck, TIMING, timing, SPEEDS, JOKE_COUNT, isMeme } from '../js/engine.js';
 import { DATA } from '../js/cards.js';
 
 function seeded(seed = 1) {
@@ -198,7 +198,7 @@ test('Tio do Pavê: a laugh means everyone gives; no laugh means the owner gives
   const st = memeGame('M4');
   act(st, 'p0', { type: 'memeGo' }, 10);
   assert.equal(st.meme.stage, 'joke');
-  assert.ok(st.meme.joke.length > 5);
+  assert.ok(Number.isInteger(st.meme.joke) && st.meme.joke >= 0 && st.meme.joke < JOKE_COUNT);
   act(st, 'p1', { type: 'laugh', yes: false }, 20);
   act(st, 'p2', { type: 'laugh', yes: true }, 20);
   assert.equal(player(st, 'p0').pile.length, 6);
@@ -222,7 +222,7 @@ test('Sextou and Calculadora set up the next round', () => {
   const st = memeGame('M5');
   act(st, 'p0', { type: 'memeGo' }, 10);
   assert.equal(st.mods.lowest, true);
-  tick(st, 10 + TIMING.memeResult + 1);
+  tick(st, 10 + timing(st.settings).memeResult + 1);
   assert.equal(st.phase, 'choose');
   const st2 = memeGame('M6');
   act(st2, 'p0', { type: 'memeGo' }, 10);
@@ -295,4 +295,24 @@ test('online human who waits too long gets a stat picked for them', () => {
   assert.ok(st.deadline > 0);
   tick(st, st.deadline + 1, seeded(14));
   assert.equal(st.phase, 'reveal');
+});
+
+test('game speed: slow is slower than normal, normal slower than fast, and the default is normal', () => {
+  for (const k of ['botMin', 'botMax', 'reveal', 'memeIntro', 'memeResult']) {
+    assert.ok(SPEEDS.slow[k] > SPEEDS.normal[k] && SPEEDS.normal[k] > SPEEDS.fast[k], k);
+  }
+  assert.equal(newGame(people(2), {}, 0, seeded(1)).settings.speed, 'normal');
+  assert.equal(newGame(people(2), { speed: 'warp' }, 0, seeded(1)).settings.speed, 'normal');
+  for (const speed of ['slow', 'normal', 'fast']) {
+    const st = newGame(people(2, 1), { speed }, 0, seeded(3));
+    st.active = 'p1';
+    st.botAt = null;
+    tick(st, 0, seeded(4));
+    const T = timing(st.settings);
+    assert.ok(st.botAt >= T.botMin && st.botAt <= T.botMax, `${speed} bot think time ${st.botAt}`);
+    st.botAt = 0;
+    tick(st, 1, seeded(5));
+    assert.equal(st.phase, 'reveal');
+    assert.equal(st.deadline, 1 + T.reveal);
+  }
 });

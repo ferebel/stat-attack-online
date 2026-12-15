@@ -3,7 +3,7 @@
 The STAT ATTACK! card game, playable in a web browser with friends or against the computer.
 It works on phones, tablets and computers. Nobody needs an account or a download.
 
-**Play it here:** https://ferebel.github.io/stat-attack-online/ (once GitHub Pages is turned on: see below)
+**Play it here:** https://ferebel.github.io/stat-attack-online/
 
 ## What's in it
 
@@ -21,18 +21,24 @@ It works on phones, tablets and computers. Nobody needs an account or a download
   - Sextou: lowest number wins the next round.
   - A Calculadora Confusa: add up all 3 stats next round.
   - A meme never takes your very last card.
+- **Card stories:** tap any card (in the collection, your card in a game, the cards in a
+  showdown, or a meme card) to see it big with a silly story about that character.
+- **English (UK) or Português (BR):** tap the flag at the top of any screen. Cards, buttons,
+  jokes and computer players all switch language. The choice is remembered, and phones set to
+  Portuguese start in Portuguese. Friends in one room can each play in their own language.
+- **Speed** (set by whoever starts the game): 🐢 Slow, 🙂 Normal or ⚡ Fast. This sets how long
+  computer players think and how long the showdown stays on screen. Pressing NEXT always moves
+  on straight away.
 - Game length: Quick (15 rounds, most cards wins), Normal (30 rounds), or Epic (until someone
   has every card).
 - If someone drops out, the computer plays their cards until they rejoin.
 - Card collection and how-to-play pages, plus sound effects with a mute button.
 - There's no chat, so only people with the room code can join.
 
-## Turn on GitHub Pages (one time)
+## GitHub Pages
 
-1. On GitHub, open this repository and go to **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-3. Choose branch **main** and folder **/ (root)**, then press **Save**.
-4. After a minute or two the game is live at `https://ferebel.github.io/stat-attack-online/`.
+The game is published from the **main** branch, folder **/ (root)** (**Settings → Pages**).
+Every push to main updates it within a minute or two.
 
 ## How online play works
 
@@ -50,8 +56,18 @@ server is only used to find each other. That means:
 - `js/engine.js`: all the game rules (no screen code). The tests are in `tests/`:
   `npm test` (Node 20+).
 - `js/app.js`: screens and buttons. `js/net.js`: rooms. `js/sound.js`: sound effects.
-- `js/cards.js` and `assets/` are made by `tools/build_assets.py` from the print project:
-  `python3 tools/build_assets.py /path/to/stat-attack-cards` (needs Pillow).
+- `js/i18n.js`: every word on screen in English and Portuguese, plus the computer players'
+  names and the Tio do Pavê jokes. `js/lore.js`: the card stories in both languages.
+- `js/cards.js` and `assets/` are made by `tools/build_assets.py` from the print project.
+  Draw both sets of card faces first, then build:
+  ```
+  cd /path/to/stat-attack-cards
+  python3 make_cards.py                  # English cards
+  CARD_LANG=pt python3 make_cards.py     # Portuguese cards
+  python3 /path/to/stat-attack-online/tools/build_assets.py /path/to/stat-attack-cards
+  ```
+  (needs Pillow). Card names in Portuguese are in the `PT` table at the end of `cards_data.py`.
+- `npm run check:live` checks the published game in a real browser (needs Playwright).
 - To test online play on one computer:
   - Run a local PeerJS server on port 9000.
   - Serve this folder.
