@@ -3,7 +3,7 @@
 import { DATA } from './cards.js';
 import * as E from './engine.js';
 import { Host, Client, makeCode, cleanCode, available } from './net.js';
-import { sfx, unlock, isMuted, setMuted, SILLY, playSilly, isClip, clipLabel } from './sound.js';
+import { sfx, unlock, isMuted, setMuted, playClip, clipLabel, isBrazilian, soundBoard } from './sound.js';
 import { LANGS, getLang, setLang, t, statName, cardName, seriesName, memeAction, botName, joke } from './i18n.js';
 import { LORE } from './lore.js';
 import { DRAWINGS } from './drawings.js';
@@ -17,6 +17,8 @@ const avatarSrc = (code) => `assets/avatars/${AVATARS.includes(code) ? code : 'A
 const flagSrc = (lang) => `assets/flags/${lang === 'pt' ? 'br' : 'gb'}.svg`;
 const STAT_COLORS = ['#E53935', '#1E88E5', '#8E24AA'];
 const SPEEDS = ['slow', 'normal', 'fast'];
+const MOOD = { start: 'win', join: 'win', turn: 'win', win: 'win', sextou: 'win', paveLaugh: 'win', gameWin: 'win',
+  lose: 'lose', forninho: 'lose', paveFlop: 'lose', gameLose: 'lose' }; // the others are purple
 // where the three stat rows sit on a card, as % of the card (cards are 63 x 88 mm)
 const ROW = { left: (5 / 63) * 100, width: (53 / 63) * 100, height: (7 / 88) * 100, top: [60.2, 68.4, 76.6].map((v) => (v / 88) * 100) };
 
@@ -369,7 +371,7 @@ function hostHello(id, msg) {
   if (existing) { Object.assign(existing, { name, avatar, connected: true }); return true; }
   if (S.lobby.members.length >= MAX_PLAYERS) return 'full';
   S.lobby.members.push({ id, name, avatar, bot: false, connected: true });
-  sfx.join();
+  sfx.moment('join');
   return true;
 }
 
@@ -473,7 +475,11 @@ function joinRoom(code) {
   const client = new Client(code, { clientId: profile.id, name: profile.name, avatar: profile.avatar }, {
     onMessage: (msg) => {
       if (S.net !== client) return;
-      if (msg.t === 'lobby' && msg.lobby) { S.lobby = msg.lobby; S.view = null; closeOverlays(); lobbyScreen(); }
+      if (msg.t === 'lobby' && msg.lobby) {
+        const people = (l) => (l?.members || []).filter((x) => !x.bot).length;
+        if (S.screen === 'lobby' && people(msg.lobby) > people(S.lobby)) sfx.moment('join');
+        S.lobby = msg.lobby; S.view = null; closeOverlays(); lobbyScreen();
+      }
       else if (msg.t === 'view' && msg.view) gotView(msg.view);
       else if (msg.t === 'refused') {
         sessionStorage.removeItem('sa-room');
@@ -591,7 +597,6 @@ function startGame() {
   const players = L.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, bot: m.bot }));
   S.game = E.newGame(players, { ...L.settings, online: S.mode === 'host' }, Date.now());
   preload();
-  sfx.fanfare();
   sync();
 }
 
@@ -648,8 +653,11 @@ function gotView(v) {
   const prev = S.view;
   S.view = v;
   S.viewAt = performance.now();
-  if (S.screen !== 'game' || !G) gameScreen();
-  // little sounds for things happening
+  if (S.screen !== 'game' || !G) {
+    gameScreen();
+    if (v.round === 1 && v.phase === 'choose') sfx.moment('start');
+  }
+  // sounds for things happening
   const key = `${v.phase}:${v.round}:${v.meme?.stage || ''}:${v.active}`;
   if (key !== lastPhaseKey) {
     lastPhaseKey = key;
@@ -795,11 +803,14 @@ function renderReveal(v) {
   });
   if (fresh && !quiet) {
     sfx.flip();
+    // a Joker clip first when someone played the Joker, then a clip for how the round went for me
+    const key = lastPhaseKey;
+    const mine = r.draw ? 'draw' : r.winners[0] === profile.id ? 'win' : r.entries.some((e) => e.id === profile.id) ? 'lose' : null;
     setTimeout(() => {
-      if (r.entries.some((e) => e.joker)) sfx.coin();
-      if (r.draw) sfx.draw();
-      else if (r.winners[0] === profile.id) sfx.roundWin();
-      else if (r.entries.some((e) => e.id === profile.id)) sfx.roundLose();
+      if (lastPhaseKey !== key) return;
+      const joker = r.entries.some((e) => e.joker) ? sfx.moment('joker') : 0;
+      if (!joker) { if (mine) sfx.moment(mine); return; }
+      if (mine) setTimeout(() => { if (lastPhaseKey === key) sfx.moment(mine); }, Math.min(joker, 3) * 1000 + 150);
     }, 500 + r.entries.length * 180);
   }
   const btnNext = G.overlay.querySelector('.btn-next');
@@ -849,7 +860,7 @@ function renderMeme(v) {
           const ms = performance.now() - goShown;
           b.disabled = true;
           b.textContent = t('sangIn', (ms / 1000).toFixed(2));
-          sfx.sing();
+          sfx.pick();
           sendAct({ type: 'sing', ms });
         } }, t('sing'));
         if (m.myAnswer != null) { b.disabled = true; b.textContent = t('sangIn', (m.myAnswer / 1000).toFixed(2)); }
@@ -870,7 +881,7 @@ function renderMeme(v) {
       panel.append(h('div', { class: 'bubble' }, h('div', { class: 'bubble-who' }, avatarImg(v.players.find((p) => p.id === owner)?.avatar), mine ? t('readAloud') : t('says', ownerName)), h('p', { text: joke(m.joke) })));
       if (mine) panel.append(h('p', { class: 'small', text: t('ownJoke') }));
       else if (playing) {
-        const vote = (yes) => () => { yes ? sfx.badumtss() : sfx.tap(); panel.querySelectorAll('.vote').forEach((b) => { b.disabled = true; }); sendAct({ type: 'laugh', yes }); };
+        const vote = (yes) => () => { sfx.tap(); panel.querySelectorAll('.vote').forEach((b) => { b.disabled = true; }); sendAct({ type: 'laugh', yes }); };
         panel.append(h('p', { class: 'meme-action', text: t('didLaugh') }),
           h('div', { class: 'row' },
             h('button', { class: 'btn btn-big vote btn-gold', disabled: m.myAnswer != null, onclick: vote(true) }, t('haha')),
@@ -887,13 +898,14 @@ function renderMeme(v) {
   });
 
   if (fresh && !quiet) {
-    if (m.stage === 'intro') sfx.meme();
+    if (m.stage === 'intro') sfx.moment('memeIntro');
     if (m.stage === 'go') sfx.go();
     if (m.stage === 'result') {
       const got = (m.result?.gives || []).filter((g) => g.to === profile.id).length;
       const lost = (m.result?.gives || []).filter((g) => g.from === profile.id).length;
-      if (m.kind === 'pave' && m.result?.laughed) sfx.badumtss();
-      else if (got > lost) sfx.roundWin(); else if (lost > got) sfx.roundLose(); else sfx.draw();
+      if (m.kind === 'pave') sfx.moment(m.result?.laughed ? 'paveLaugh' : 'paveFlop');
+      else if (['forninho', 'sextou', 'calc'].includes(m.kind)) sfx.moment(m.kind);
+      else sfx.moment(got > lost ? 'win' : lost > got ? 'lose' : 'draw');
     }
   } else if (!fresh) {
     // only the "who has answered" chips change
@@ -961,10 +973,8 @@ function renderOver(v) {
       rank, actions);
   });
   if (fresh && !quiet) {
-    sfx.fanfare();
     confetti();
-    const iWon = o.winners.includes(profile.id);
-    setTimeout(() => (iWon ? sfx.roundWin() : sfx.roundLose()), 1000);
+    sfx.moment(o.winners.includes(profile.id) ? 'gameWin' : 'gameLose');
   }
 }
 
@@ -1048,12 +1058,11 @@ function rulesScreen() {
     h('div', { class: 'panel silly' },
       h('h3', { text: '🔊 ' + t('sillySounds') }),
       h('p', { class: 'small', text: t('sillyHint') }),
-      [['win', 'forWinners'], ['lose', 'forLosers']].map(([kind, label]) => [
-        h('div', { class: 'silly-label', text: t(label) }),
-        h('div', { class: 'silly-grid' }, SILLY[kind].map((key) => h('button', { class: 'btn btn-small silly-btn ' + kind + (isClip(key) ? ' clip' : ''),
-          onclick: () => { unlock(); if (isMuted()) { toast(t('soundIsOff')); return; } playSilly(key); } },
-          isClip(key) ? ['⭐ ', clipLabel(key)] : t('sillyNames')[key]))),
-      ]))
+      soundBoard().map(({ moment, clips }) => h('details', { class: 'silly-group' },
+        h('summary', { class: 'silly-label' }, t('moments')[moment], h('small', { text: ' · ' + clips.length })),
+        h('div', { class: 'silly-grid' }, clips.map((key) => h('button', { class: 'btn btn-small silly-btn ' + (MOOD[moment] || ''),
+          onclick: () => { unlock(); if (isMuted()) { toast(t('soundIsOff')); return; } playClip(key); } },
+          isBrazilian(key) ? ['🇧🇷 ', clipLabel(key)] : clipLabel(key)))))))
   ), 'rules', rulesScreen);
 }
 

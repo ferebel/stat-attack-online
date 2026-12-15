@@ -33,16 +33,19 @@ It works on phones, tablets and computers. Nobody needs an account or a download
   has every card).
 - If someone drops out, the computer plays their cards until they rejoin.
 - Card collection and how-to-play pages, plus sound effects with a mute button.
-- **Silly sounds:** after each round the winner hears a random happy sound (air horn, ta-da,
-  crowd cheer…) and everyone who lost gets a random crazy one (sad trombone, boing, bonk…).
-  On devices with a voice, a robot sometimes shouts a line instead ("Wooow!", "Você perdeu!").
-  The family's own meme sounds (⭐) are mixed in and come up about half the time. Try them all
-  on the How to play page.
-  - Made-up sounds are in `js/sound.js`.
-  - Meme clips are in `assets/sounds/`, listed in `js/clips.js`. They are made from the
-    original audio files by `python3 tools/build_sounds.py /folder/with/the/originals` (needs
-    ffmpeg). It trims and levels each clip; the table at the top of that file says which clip
-    is for winners or losers, its name, and where to cut a long one.
+- **Meme sounds:** 66 meme clips (Brazilian memes and classic meme sound effects) play at the
+  big moments: the game starting, someone joining, your turn, winning or losing a round, a draw,
+  the Joker, every Modo Brasil card (the Tio do Pavê gets laughs or crickets), and the end of
+  the game. Each moment has its own clips, and each clip says how well it fits (3 = perfect,
+  2 = good, 1 = now and then). They come out of a shuffled bag, so every clip of a moment plays
+  before any of them repeats, the best fits come up most, and the same clip never plays twice in
+  a row. Buttons, cards and countdowns only make tiny clicks and beeps. Try every clip on the
+  How to play page.
+  - Clips are in `assets/sounds/`, listed in `js/clips.js` with their moments. They are made from
+    the two meme packs by
+    `python3 tools/build_sounds.py /folder/with/memes /folder/with/meme-sound-effects` (needs
+    ffmpeg). It cuts and levels each clip; the table at the top of that file gives each clip's
+    name, where to cut it and which moments it fits. `js/sound.js` plays them.
 - **About the game:** the story of the game, a gallery of Eduardo's original hand-drawn cards
   next to the finished cards, and the credits.
 - There's no chat, so only people with the room code can join.
@@ -67,7 +70,7 @@ server is only used to find each other. That means:
 
 - `js/engine.js`: all the game rules (no screen code). The tests are in `tests/`:
   `npm test` (Node 20+).
-- `js/app.js`: screens and buttons. `js/net.js`: rooms. `js/sound.js`: sound effects.
+- `js/app.js`: screens and buttons. `js/net.js`: rooms. `js/sound.js`: meme clips and clicks.
 - `js/i18n.js`: every word on screen in English and Portuguese, plus the computer players'
   names and the Tio do Pavê jokes. `js/lore.js`: the card stories in both languages.
 - `js/cards.js` and `assets/` are made by `tools/build_assets.py` from the print project.

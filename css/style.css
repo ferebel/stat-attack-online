@@ -412,11 +412,17 @@ p { margin: 0; line-height: 1.35; }
 .credit-row .note { font-size: 15px; color: #dfe5ff; margin-top: 2px; }
 .about-foot { text-align: center; }
 
-/* ---------- silly sounds board ---------- */
+/* ---------- meme sounds board ---------- */
 .silly .small { line-height: 1.35; }
-.silly-label { font-family: 'Luckiest', sans-serif; font-size: 16px; color: var(--gold); margin-top: 4px; }
-.silly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.silly-btn { font-family: 'Lilita', sans-serif; font-size: 16px; letter-spacing: 0; padding: 10px 8px; }
-.silly-btn.win { background: linear-gradient(#8FF5AE, var(--green)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 4px 0 #0A4D26; }
-.silly-btn.clip { grid-column: span 2; }
-.silly-btn.lose { background: linear-gradient(#FF9EC2, var(--pink)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 4px 0 #6B0F35; }
+.silly-group { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.silly-group:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.silly-label { font-family: 'Luckiest', sans-serif; font-size: 16px; color: var(--gold); padding: 10px 2px; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+.silly-label::-webkit-details-marker { display: none; }
+.silly-label::after { content: '▸'; margin-left: auto; color: var(--muted); transition: transform 0.2s; }
+.silly-group[open] > .silly-label::after { transform: rotate(90deg); }
+.silly-label small { color: var(--muted); font-family: 'Lilita', sans-serif; font-size: 14px; }
+.silly-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px 0 14px; }
+.silly-btn { font-family: 'Lilita', sans-serif; font-size: 15px; letter-spacing: 0; padding: 10px 8px; line-height: 1.15;
+  background: linear-gradient(#D7B4FF, #8E44EC); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); box-shadow: 0 4px 0 #3E1170; }
+.silly-btn.win { background: linear-gradient(#8FF5AE, var(--green)); box-shadow: 0 4px 0 #0A4D26; }
+.silly-btn.lose { background: linear-gradient(#FF9EC2, var(--pink)); box-shadow: 0 4px 0 #6B0F35; }
