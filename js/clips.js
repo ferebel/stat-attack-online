@@ -19,11 +19,11 @@ export const CLIPS = {
     "br": true,
     "dur": 2.7
   },
-  "vozes": {
-    "file": "assets/sounds/vozes.mp3",
-    "label": "Vozes da minha cabeça",
+  "nao-consegue": {
+    "file": "assets/sounds/nao-consegue.mp3",
+    "label": "Não consegue, né?",
     "br": true,
-    "dur": 3.6
+    "dur": 1.3
   },
   "olha-o-macaco": {
     "file": "assets/sounds/olha-o-macaco.mp3",
@@ -72,12 +72,6 @@ export const CLIPS = {
     "label": "Macaco! (Dilera)",
     "br": true,
     "dur": 1.7
-  },
-  "machista": {
-    "file": "assets/sounds/machista.mp3",
-    "label": "Machista!",
-    "br": true,
-    "dur": 1.2
   },
   "bicho-bom": {
     "file": "assets/sounds/bicho-bom.mp3",
@@ -465,11 +459,10 @@ export const MOMENTS = {
   },
   "lose": {
     "vou-nada": 3,
-    "vozes": 2,
+    "nao-consegue": 3,
     "ele-nao-vai": 1,
     "maldito-homem": 3,
     "dilera-macaco": 1,
-    "machista": 2,
     "bandido": 2,
     "goat": 3,
     "bruh": 3,
@@ -515,7 +508,6 @@ export const MOMENTS = {
     "shots-fired": 1
   },
   "memeIntro": {
-    "vozes": 1,
     "olha-o-macaco": 2,
     "xuxa": 3,
     "parou": 1,
@@ -575,6 +567,7 @@ export const MOMENTS = {
     "fatality": 2
   },
   "gameLose": {
+    "nao-consegue": 2,
     "acabou": 1,
     "oh-no": 1,
     "no-god": 3,
