@@ -91,12 +91,6 @@ export const CLIPS = {
     "br": true,
     "dur": 2.2
   },
-  "bandido": {
-    "file": "assets/sounds/bandido.mp3",
-    "label": "Bandido, miserável, ladrão, assaltante!",
-    "br": true,
-    "dur": 6.0
-  },
   "parou": {
     "file": "assets/sounds/parou.mp3",
     "label": "Parooou! (Round 6)",
@@ -463,7 +457,6 @@ export const MOMENTS = {
     "ele-nao-vai": 1,
     "maldito-homem": 3,
     "dilera-macaco": 1,
-    "bandido": 2,
     "goat": 3,
     "bruh": 3,
     "oh-no": 2,
@@ -521,7 +514,6 @@ export const MOMENTS = {
   },
   "forninho": {
     "vou-nada": 1,
-    "bandido": 3,
     "goat": 2,
     "oh-no": 1,
     "why-running": 3,

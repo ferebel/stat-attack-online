@@ -42,7 +42,6 @@ CLIPS = [
     ("bicho-bom", "br", "26", None, "O bicho é bom mesmo", None, "win:3 gameWin:2"),
     ("risadinha", "br", "27", None, "Risadinha de ladrão", None, "joker:2 win:2 paveLaugh:2"),
     ("oruam", "br", "28", None, "Ahn! (Oruam)", None, "win:2 sextou:2 start:1"),
-    ("bandido", "br", "29", (0.0, 6.0), "Bandido, miserável, ladrão, assaltante!", None, "forninho:3 lose:2"),
     ("parou", "br", "30", (0.4, 6.7), "Parooou! (Round 6)", None, "draw:3 memeIntro:1"),
     # --- the sound effects ---
     ("oh", "fx", "01", None, "Oh!", None, "joker:2 join:1 draw:1"),
